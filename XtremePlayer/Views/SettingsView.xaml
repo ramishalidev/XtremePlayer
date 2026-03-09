@@ -1,0 +1,167 @@
+<UserControl x:Class="XtremePlayer.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignHeight="700" d:DesignWidth="900">
+
+    <Grid Background="{StaticResource BackgroundBrush}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="32,24" MaxWidth="600">
+                <TextBlock Text="Settings" Style="{StaticResource TitleText}" Margin="0,0,0,24"/>
+
+                <!-- Account Section -->
+                <TextBlock Text="ACCOUNT" FontSize="12" FontWeight="Bold" 
+                           Foreground="{StaticResource PrimaryLightBrush}" Margin="0,0,0,12"/>
+                <Border Background="{StaticResource CardBrush}" CornerRadius="12" Padding="20" Margin="0,0,0,24">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Name" Style="{StaticResource BodyText}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding AccountName}" 
+                                       Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Status" Style="{StaticResource BodyText}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding AccountStatus}" 
+                                       Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Server" Style="{StaticResource BodyText}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding ServerUrl}" 
+                                       Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                        </Grid>
+                        <Button Content="Logout" Style="{StaticResource AccentButton}" 
+                                HorizontalAlignment="Left" Padding="24,8"
+                                Command="{Binding LogoutCommand}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Player Section -->
+                <TextBlock Text="PLAYER" FontSize="12" FontWeight="Bold" 
+                           Foreground="{StaticResource PrimaryLightBrush}" Margin="0,0,0,12"/>
+                <Border Background="{StaticResource CardBrush}" CornerRadius="12" Padding="20" Margin="0,0,0,24">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="200"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Default Video Format" Foreground="{StaticResource TextPrimaryBrush}" 
+                                           FontWeight="SemiBold"/>
+                                <TextBlock Text="Choose the default streaming format" Style="{StaticResource CaptionText}"/>
+                            </StackPanel>
+                            <ComboBox Grid.Column="1" SelectedValue="{Binding DefaultVideoFormat}" 
+                                      Style="{StaticResource ModernComboBox}">
+                                <ComboBoxItem Content="TS (.ts)" Tag="ts"/>
+                                <ComboBoxItem Content="M3U8 (.m3u8)" Tag="m3u8"/>
+                            </ComboBox>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Hardware Acceleration" Foreground="{StaticResource TextPrimaryBrush}" 
+                                           FontWeight="SemiBold"/>
+                                <TextBlock Text="Use GPU for video decoding" Style="{StaticResource CaptionText}"/>
+                            </StackPanel>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding HardwareAcceleration}" 
+                                      VerticalAlignment="Center" Style="{StaticResource ModernCheckBox}"/>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Auto Play Next" Foreground="{StaticResource TextPrimaryBrush}" 
+                                           FontWeight="SemiBold"/>
+                                <TextBlock Text="Continue to next episode automatically" Style="{StaticResource CaptionText}"/>
+                            </StackPanel>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding AutoPlayNext}" 
+                                      VerticalAlignment="Center" Style="{StaticResource ModernCheckBox}"/>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="200"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Default Volume" Foreground="{StaticResource TextPrimaryBrush}" 
+                                           FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource CaptionText}">
+                                    <Run Text="Current: "/>
+                                    <Run Text="{Binding Volume, StringFormat=N0}"/>
+                                    <Run Text="%"/>
+                                </TextBlock>
+                            </StackPanel>
+                            <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Volume}" 
+                                    Style="{StaticResource ModernSlider}" VerticalAlignment="Center"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- EPG Section -->
+                <TextBlock Text="EPG (PROGRAM GUIDE)" FontSize="12" FontWeight="Bold" 
+                           Foreground="{StaticResource PrimaryLightBrush}" Margin="0,0,0,12"/>
+                <Border Background="{StaticResource CardBrush}" CornerRadius="12" Padding="20" Margin="0,0,0,24">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Show EPG" Foreground="{StaticResource TextPrimaryBrush}" 
+                                           FontWeight="SemiBold"/>
+                                <TextBlock Text="Display program guide in Live TV" Style="{StaticResource CaptionText}"/>
+                            </StackPanel>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding ShowEpg}" 
+                                      VerticalAlignment="Center" Style="{StaticResource ModernCheckBox}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Data Section -->
+                <TextBlock Text="DATA" FontSize="12" FontWeight="Bold" 
+                           Foreground="{StaticResource PrimaryLightBrush}" Margin="0,0,0,12"/>
+                <Border Background="{StaticResource CardBrush}" CornerRadius="12" Padding="20" Margin="0,0,0,24">
+                    <StackPanel>
+                        <Button Content="Clear All Favorites" Style="{StaticResource GhostButton}" 
+                                Foreground="{StaticResource ErrorBrush}" HorizontalAlignment="Left"
+                                Command="{Binding ClearFavoritesCommand}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Save Button -->
+                <Button Content="SAVE SETTINGS" Style="{StaticResource PrimaryButton}" 
+                        HorizontalAlignment="Left" Margin="0,0,0,40"
+                        Command="{Binding SaveCommand}"/>
+
+                <!-- About -->
+                <TextBlock Text="Xtreme IPTV Player v1.0" Style="{StaticResource CaptionText}" 
+                           HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                <TextBlock Text="Powered by LibVLC" Style="{StaticResource CaptionText}" 
+                           HorizontalAlignment="Center" Margin="0,0,0,24"/>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

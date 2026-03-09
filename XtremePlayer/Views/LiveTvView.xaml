@@ -1,0 +1,177 @@
+<UserControl x:Class="XtremePlayer.Views.LiveTvView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignHeight="700" d:DesignWidth="900">
+
+    <Grid Background="{StaticResource BackgroundBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="280"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Categories Panel -->
+        <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" CornerRadius="0,12,12,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="Categories" Style="{StaticResource SubTitleText}" 
+                           Margin="16,16,16,12"/>
+
+                <ListBox Grid.Row="1" ItemsSource="{Binding Categories}" 
+                         SelectedItem="{Binding SelectedCategory}"
+                         Style="{StaticResource ModernListBox}"
+                         ItemContainerStyle="{StaticResource ModernListBoxItem}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding CategoryName}" FontSize="13" 
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+
+        <!-- Channels List -->
+        <Grid Grid.Column="1" Margin="16,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="Live TV" Style="{StaticResource TitleText}" Margin="0,16,0,12"/>
+
+            <!-- Search -->
+            <TextBox Grid.Row="1" Style="{StaticResource ModernTextBox}" 
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=300}"
+                     Margin="0,0,0,12">
+                <TextBox.Tag>Search channels...</TextBox.Tag>
+            </TextBox>
+
+            <!-- Loading -->
+            <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center"
+                        Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}">
+                <ProgressBar IsIndeterminate="True" Width="40" Height="40" 
+                             Style="{StaticResource LoadingSpinner}"/>
+                <TextBlock Text="{Binding LoadingMessage}" Style="{StaticResource BodyText}" 
+                           HorizontalAlignment="Center" Margin="0,12,0,0"/>
+            </StackPanel>
+
+            <!-- Channel List -->
+            <ListBox Grid.Row="2" ItemsSource="{Binding Channels}" 
+                     SelectedItem="{Binding SelectedChannel}"
+                     Style="{StaticResource ModernListBox}"
+                     ItemContainerStyle="{StaticResource ModernListBoxItem}"
+                     Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Height="50">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="50"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Channel Icon -->
+                            <Border Width="40" Height="40" CornerRadius="8" 
+                                    Background="{StaticResource CardBrush}" ClipToBounds="True">
+                                <Image Source="{Binding StreamIcon}" Stretch="UniformToFill"
+                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Border>
+
+                            <!-- Channel Info -->
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0">
+                                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}" 
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock FontSize="11" Foreground="{StaticResource TextMutedBrush}">
+                                    <Run Text="ID: "/><Run Text="{Binding StreamId}"/>
+                                </TextBlock>
+                            </StackPanel>
+
+                            <!-- Favorite -->
+                            <Button Grid.Column="2" Style="{StaticResource IconButton}"
+                                    Content="{Binding IsFavorite, Converter={StaticResource FavoriteIcon}}"
+                                    Foreground="{Binding IsFavorite, Converter={StaticResource FavoriteColor}}"
+                                    Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                    CommandParameter="{Binding}"
+                                    FontSize="18"/>
+
+                            <!-- Play -->
+                            <Button Grid.Column="3" Style="{StaticResource IconButton}" Content="▶"
+                                    Foreground="{StaticResource PrimaryLightBrush}" FontSize="14"
+                                    Command="{Binding DataContext.PlayChannelCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                    CommandParameter="{Binding}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
+        <!-- EPG Panel -->
+        <Border Grid.Column="2" Background="{StaticResource SurfaceBrush}" CornerRadius="12,0,0,12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="Program Guide" Style="{StaticResource SubTitleText}" 
+                           Margin="16,16,16,12"/>
+
+                <!-- Current Program -->
+                <Border Grid.Row="1" Background="{StaticResource CardBrush}" CornerRadius="8" 
+                        Padding="12" Margin="12,0,12,12"
+                        Visibility="{Binding CurrentEpg, Converter={StaticResource NullToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="NOW PLAYING" FontSize="10" FontWeight="Bold"
+                                   Foreground="{StaticResource SuccessBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding CurrentEpg.Title}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                        <TextBlock FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,4">
+                            <Run Text="{Binding CurrentEpg.StartTime, StringFormat=HH:mm}"/>
+                            <Run Text=" - "/>
+                            <Run Text="{Binding CurrentEpg.EndTime, StringFormat=HH:mm}"/>
+                        </TextBlock>
+                        <ProgressBar Value="{Binding CurrentEpg.Progress}" Maximum="100" 
+                                     Height="3" Foreground="{StaticResource PrimaryBrush}"
+                                     Background="{StaticResource SurfaceBrush}"/>
+                        <TextBlock Text="{Binding CurrentEpg.Description}" FontSize="11" 
+                                   Foreground="{StaticResource TextMutedBrush}" 
+                                   TextWrapping="Wrap" MaxHeight="60" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- EPG Listings -->
+                <ListBox Grid.Row="2" ItemsSource="{Binding EpgListings}" 
+                         Style="{StaticResource ModernListBox}"
+                         ItemContainerStyle="{StaticResource ModernListBoxItem}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,2">
+                                <TextBlock FontSize="10" Foreground="{StaticResource TextMutedBrush}">
+                                    <Run Text="{Binding StartTime, StringFormat=HH:mm}"/>
+                                    <Run Text=" - "/>
+                                    <Run Text="{Binding EndTime, StringFormat=HH:mm}"/>
+                                </TextBlock>
+                                <TextBlock Text="{Binding Title}" FontSize="12" 
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

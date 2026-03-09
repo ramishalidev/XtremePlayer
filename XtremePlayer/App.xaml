@@ -1,0 +1,24 @@
+<Application x:Class="XtremePlayer.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:XtremePlayer.Converters"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/DarkTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Converters -->
+            <converters:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
+            <converters:InverseBoolConverter x:Key="InverseBool"/>
+            <converters:NullToVisibilityConverter x:Key="NullToVisibility"/>
+            <converters:ImageUrlConverter x:Key="ImageUrl"/>
+            <converters:RatingToStarsConverter x:Key="RatingToStars"/>
+            <converters:FavoriteIconConverter x:Key="FavoriteIcon"/>
+            <converters:FavoriteColorConverter x:Key="FavoriteColor"/>
+            <converters:TimeSpanFormatConverter x:Key="TimeSpanFormat"/>
+            <converters:PageVisibilityConverter x:Key="PageVisibility"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

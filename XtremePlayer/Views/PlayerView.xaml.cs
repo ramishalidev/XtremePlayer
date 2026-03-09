@@ -1,0 +1,99 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Threading;
+using XtremePlayer.ViewModels;
+
+namespace XtremePlayer.Views
+{
+    public partial class PlayerView : UserControl
+    {
+        private DispatcherTimer? _hideControlsTimer;
+
+        public PlayerView()
+        {
+            InitializeComponent();
+            Loaded += PlayerView_Loaded;
+            Unloaded += PlayerView_Unloaded;
+        }
+
+        private void PlayerView_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is PlayerViewModel vm && vm.MediaPlayer != null)
+            {
+                VideoView.MediaPlayer = vm.MediaPlayer;
+            }
+
+            _hideControlsTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(3)
+            };
+            _hideControlsTimer.Tick += (_, _) =>
+            {
+                if (DataContext is PlayerViewModel pvm && pvm.IsPlaying)
+                {
+                    pvm.ShowControls = false;
+                }
+                _hideControlsTimer.Stop();
+            };
+        }
+
+        private void PlayerView_Unloaded(object sender, RoutedEventArgs e)
+        {
+            _hideControlsTimer?.Stop();
+            VideoView.MediaPlayer = null;
+        }
+
+        private void PlayerView_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (DataContext is PlayerViewModel vm)
+            {
+                vm.ShowControls = true;
+                _hideControlsTimer?.Stop();
+                _hideControlsTimer?.Start();
+            }
+        }
+
+        private void PlayerView_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (DataContext is PlayerViewModel vm)
+            {
+                vm.ToggleFullScreenCommand.Execute(null);
+            }
+        }
+
+        private void ProgressSlider_MouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (DataContext is PlayerViewModel vm && sender is Slider slider)
+            {
+                vm.SeekCommand.Execute(slider.Value);
+            }
+        }
+
+        private void AspectRatioButton_Click(object sender, RoutedEventArgs e)
+        {
+            var menu = new ContextMenu
+            {
+                Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x16, 0x21, 0x3E)),
+                BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2A, 0x2A, 0x4A)),
+                Foreground = System.Windows.Media.Brushes.White
+            };
+
+            var ratios = new[] { ("Default", ""), ("16:9", "16:9"), ("4:3", "4:3"), ("1:1", "1:1"), ("16:10", "16:10"), ("Fill", "Fill") };
+            foreach (var (name, ratio) in ratios)
+            {
+                var item = new MenuItem { Header = name, Foreground = System.Windows.Media.Brushes.White };
+                var r = ratio;
+                item.Click += (_, _) =>
+                {
+                    if (DataContext is PlayerViewModel vm)
+                        vm.SetAspectRatioCommand.Execute(r);
+                };
+                menu.Items.Add(item);
+            }
+
+            menu.IsOpen = true;
+        }
+    }
+}

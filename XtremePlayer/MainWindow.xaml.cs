@@ -1,0 +1,221 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using XtremePlayer.Models;
+using XtremePlayer.ViewModels;
+
+namespace XtremePlayer
+{
+    public partial class MainWindow : Window
+    {
+        private MainViewModel _viewModel = null!;
+        private bool _isInitialized;
+
+        public MainWindow()
+        {
+            InitializeComponent();
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            _viewModel = new MainViewModel();
+            DataContext = _viewModel;
+
+            // Setup Login
+            var loginVm = new LoginViewModel(
+                _viewModel.ApiService,
+                _viewModel.SettingsService,
+                OnLoginSuccess);
+            LoginViewControl.DataContext = loginVm;
+
+            // Setup Dashboard navigation events
+            DashboardViewControl.NavigateRequested += page =>
+            {
+                NavigateToPage(page);
+            };
+
+            // Setup Fullscreen
+            _viewModel.FullScreenChanged += isFullScreen =>
+            {
+                if (isFullScreen)
+                {
+                    WindowStyle = WindowStyle.None;
+                    WindowState = WindowState.Maximized;
+                }
+                else
+                {
+                    WindowStyle = WindowStyle.SingleBorderWindow;
+                    WindowState = WindowState.Normal;
+                }
+            };
+
+            _viewModel.Initialize();
+        }
+
+        private void OnLoginSuccess(UserAccount account)
+        {
+            _viewModel.OnLoginSuccess(account);
+            SetupViewModels(account);
+        }
+
+        private void SetupViewModels(UserAccount account)
+        {
+            if (_isInitialized) return;
+            _isInitialized = true;
+
+            // Dashboard
+            var dashVm = new DashboardViewModel(account);
+            DashboardViewControl.DataContext = dashVm;
+
+            // Live TV
+            var liveTvVm = new LiveTvViewModel(_viewModel.ApiService, _viewModel.SettingsService, account.Id);
+            liveTvVm.PlayRequested += (url, name) => _viewModel.PlayStream(url, name);
+            LiveTvViewControl.DataContext = liveTvVm;
+
+            // Movies
+            var moviesVm = new MoviesViewModel(_viewModel.ApiService, _viewModel.SettingsService, account.Id);
+            moviesVm.PlayRequested += (url, name) => _viewModel.PlayStream(url, name);
+            MoviesViewControl.DataContext = moviesVm;
+
+            // Series
+            var seriesVm = new SeriesViewModel(_viewModel.ApiService, _viewModel.SettingsService, account.Id);
+            seriesVm.PlayRequested += (url, name) => _viewModel.PlayStream(url, name);
+            SeriesViewControl.DataContext = seriesVm;
+
+            // Settings
+            var settingsVm = new SettingsViewModel(_viewModel.SettingsService, account);
+            settingsVm.LogoutRequested += () =>
+            {
+                _isInitialized = false;
+                _viewModel.Logout();
+                var loginVm = new LoginViewModel(
+                    _viewModel.ApiService,
+                    _viewModel.SettingsService,
+                    OnLoginSuccess);
+                LoginViewControl.DataContext = loginVm;
+            };
+            SettingsViewControl.DataContext = settingsVm;
+
+            // Player
+            if (_viewModel.PlayerVM != null)
+            {
+                PlayerViewControl.DataContext = _viewModel.PlayerVM;
+            }
+        }
+
+        private void NavigateToPage(string page)
+        {
+            _viewModel.NavigateTo(page);
+
+            // Load data when first visiting
+            switch (page)
+            {
+                case "LiveTV":
+                    if (LiveTvViewControl.DataContext is LiveTvViewModel liveTv && liveTv.Categories.Count == 0)
+                        _ = liveTv.LoadCategoriesAsync();
+                    NavLiveTV.IsChecked = true;
+                    break;
+                case "Movies":
+                    if (MoviesViewControl.DataContext is MoviesViewModel movies && movies.Categories.Count == 0)
+                        _ = movies.LoadCategoriesAsync();
+                    NavMovies.IsChecked = true;
+                    break;
+                case "Series":
+                    if (SeriesViewControl.DataContext is SeriesViewModel series && series.Categories.Count == 0)
+                        _ = series.LoadCategoriesAsync();
+                    NavSeries.IsChecked = true;
+                    break;
+                case "Dashboard":
+                    NavDashboard.IsChecked = true;
+                    break;
+                case "Settings":
+                    NavSettings.IsChecked = true;
+                    break;
+                case "Favorites":
+                    // Navigate to Live TV with favorites selected
+                    if (LiveTvViewControl.DataContext is LiveTvViewModel liveTvFav)
+                    {
+                        if (liveTvFav.Categories.Count == 0)
+                            _ = liveTvFav.LoadCategoriesAsync();
+                    }
+                    _viewModel.NavigateTo("LiveTV");
+                    NavFavorites.IsChecked = true;
+                    break;
+            }
+        }
+
+        private void Nav_Checked(object sender, RoutedEventArgs e)
+        {
+            if (sender is RadioButton rb)
+            {
+                var page = rb.Name switch
+                {
+                    "NavDashboard" => "Dashboard",
+                    "NavLiveTV" => "LiveTV",
+                    "NavMovies" => "Movies",
+                    "NavSeries" => "Series",
+                    "NavFavorites" => "Favorites",
+                    "NavSettings" => "Settings",
+                    _ => "Dashboard"
+                };
+                NavigateToPage(page);
+            }
+        }
+
+        private void Window_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (_viewModel.IsPlayerVisible && _viewModel.PlayerVM != null)
+            {
+                switch (e.Key)
+                {
+                    case Key.Space:
+                        _viewModel.PlayerVM.TogglePlayPauseCommand.Execute(null);
+                        e.Handled = true;
+                        break;
+                    case Key.Escape:
+                        if (_viewModel.PlayerVM.IsFullScreen)
+                        {
+                            _viewModel.PlayerVM.ToggleFullScreenCommand.Execute(null);
+                        }
+                        else
+                        {
+                            _viewModel.PlayerVM.CloseCommand.Execute(null);
+                        }
+                        e.Handled = true;
+                        break;
+                    case Key.Left:
+                        _viewModel.PlayerVM.SeekBackwardCommand.Execute(null);
+                        e.Handled = true;
+                        break;
+                    case Key.Right:
+                        _viewModel.PlayerVM.SeekForwardCommand.Execute(null);
+                        e.Handled = true;
+                        break;
+                    case Key.Up:
+                        _viewModel.PlayerVM.Volume = Math.Min(100, _viewModel.PlayerVM.Volume + 5);
+                        e.Handled = true;
+                        break;
+                    case Key.Down:
+                        _viewModel.PlayerVM.Volume = Math.Max(0, _viewModel.PlayerVM.Volume - 5);
+                        e.Handled = true;
+                        break;
+                    case Key.M:
+                        _viewModel.PlayerVM.ToggleMuteCommand.Execute(null);
+                        e.Handled = true;
+                        break;
+                    case Key.F:
+                    case Key.F11:
+                        _viewModel.PlayerVM.ToggleFullScreenCommand.Execute(null);
+                        e.Handled = true;
+                        break;
+                }
+            }
+        }
+
+        private void Window_Closing(object sender, CancelEventArgs e)
+        {
+            _viewModel.Cleanup();
+        }
+    }
+}
