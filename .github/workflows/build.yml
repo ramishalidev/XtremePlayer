@@ -1,0 +1,47 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    
+    strategy:
+      matrix:
+        configuration: [Debug, Release]
+        platform: [x86, x64]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: '4.7.2'
+
+    - name: Setup MSBuild
+      uses: microsoft/setup-msbuild@v1
+
+    - name: Restore NuGet packages
+      run: nuget restore XtremePlayer.sln
+
+    - name: Build Solution
+      run: msbuild XtremePlayer.sln /p:Configuration=${{ matrix.configuration }} /p:Platform=${{ matrix.platform }} /p:DebugType=embedded
+
+    - name: Upload Build Artifacts
+      if: matrix.configuration == 'Release' && matrix.platform == 'x64'
+      uses: actions/upload-artifact@v3
+      with:
+        name: XtremePlayer-${{ matrix.configuration }}-${{ matrix.platform }}
+        path: |
+          XtremePlayer/bin/${{ matrix.platform }}/${{ matrix.configuration }}/
+          !XtremePlayer/bin/**/obj/
+        retention-days: 30
+
+    - name: List build output
+      run: dir XtremePlayer/bin -Recurse
