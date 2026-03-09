@@ -13,7 +13,6 @@ jobs:
     strategy:
       matrix:
         configuration: [Debug, Release]
-        platform: [x86, x64]
 
     steps:
     - name: Checkout code
@@ -26,15 +25,15 @@ jobs:
       run: nuget restore XtremePlayer.sln
 
     - name: Build Solution
-      run: msbuild XtremePlayer.sln /p:Configuration=${{ matrix.configuration }} /p:Platform=${{ matrix.platform }} /p:DebugType=embedded
+      run: msbuild XtremePlayer.sln /p:Configuration=${{ matrix.configuration }} /p:Platform="Any CPU"
 
     - name: Upload Build Artifacts
-      if: matrix.configuration == 'Release' && matrix.platform == 'x64'
+      if: matrix.configuration == 'Release'
       uses: actions/upload-artifact@v4
       with:
-        name: XtremePlayer-${{ matrix.configuration }}-${{ matrix.platform }}
+        name: XtremePlayer-${{ matrix.configuration }}
         path: |
-          XtremePlayer/bin/${{ matrix.platform }}/${{ matrix.configuration }}/
+          XtremePlayer/bin/${{ matrix.configuration }}/
           !XtremePlayer/bin/**/obj/
         retention-days: 30
 
