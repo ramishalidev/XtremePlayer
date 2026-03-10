@@ -23,7 +23,7 @@
                 <TextBlock Text="I P T V   P L A Y E R" FontSize="16" 
                            Foreground="{StaticResource PrimaryLightBrush}" 
                            HorizontalAlignment="Center" FontFamily="Segoe UI"
-                           LetterSpacing="2" Margin="0,4,0,0"/>
+                           Margin="0,4,0,0"/>
                 <TextBlock Text="Stream Live TV, Movies &amp; Series" FontSize="14" 
                            Foreground="{StaticResource TextMutedBrush}" 
                            HorizontalAlignment="Center" Margin="0,16,0,0"/>
