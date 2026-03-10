@@ -44,9 +44,9 @@
                             <TextBlock Text="⚡ XTREME" FontSize="22" FontWeight="Bold" 
                                        Foreground="{StaticResource TextPrimaryBrush}"
                                        FontFamily="Segoe UI"/>
-                            <TextBlock Text="IPTV PLAYER" FontSize="10" 
+                            <TextBlock Text="I P T V   P L A Y E R" FontSize="10" 
                                        Foreground="{StaticResource PrimaryLightBrush}"
-                                       FontFamily="Segoe UI" Margin="0,2,0,0" LetterSpacing="3"/>
+                                       FontFamily="Segoe UI" Margin="0,2,0,0"/>
                         </StackPanel>
                     </Border>
 
