@@ -151,9 +151,9 @@ namespace XtremePlayer.Views
         {
             var menu = new ContextMenu
             {
-                Background = new SolidColorBrush(Color.FromRgb(0x16, 0x21, 0x3E)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x2A, 0x2A, 0x4A)),
-                Foreground = Brushes.White,
+                Background = TryFindResource("CardBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(0x1A, 0x21, 0x30)),
+                BorderBrush = TryFindResource("BorderBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(0x26, 0x30, 0x44)),
+                Foreground = TryFindResource("TextPrimaryBrush") as Brush ?? Brushes.White,
                 PlacementTarget = AspectRatioButton,
                 Placement = PlacementMode.Bottom
             };

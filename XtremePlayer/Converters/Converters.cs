@@ -120,8 +120,8 @@ namespace XtremePlayer.Converters
 
     public class FavoriteColorConverter : IValueConverter
     {
-        private static readonly SolidColorBrush FavoriteBrush = CreateFrozenBrush(Color.FromRgb(255, 193, 7));
-        private static readonly SolidColorBrush DefaultBrush = CreateFrozenBrush(Color.FromRgb(150, 150, 150));
+        private static readonly SolidColorBrush FavoriteBrush = CreateFrozenBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
+        private static readonly SolidColorBrush DefaultBrush = CreateFrozenBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
 
         private static SolidColorBrush CreateFrozenBrush(Color color)
         {
@@ -162,9 +162,9 @@ namespace XtremePlayer.Converters
 
     public class StatusToBrushConverter : IValueConverter
     {
-        private static readonly SolidColorBrush ActiveBrush = CreateFrozenBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-        private static readonly SolidColorBrush ErrorStatusBrush = CreateFrozenBrush(Color.FromRgb(0xF4, 0x43, 0x36));
-        private static readonly SolidColorBrush WarningStatusBrush = CreateFrozenBrush(Color.FromRgb(0xFF, 0xC1, 0x07));
+        private static readonly SolidColorBrush ActiveBrush = CreateFrozenBrush(Color.FromRgb(0x22, 0xC5, 0x5E));
+        private static readonly SolidColorBrush ErrorStatusBrush = CreateFrozenBrush(Color.FromRgb(0xEF, 0x44, 0x44));
+        private static readonly SolidColorBrush WarningStatusBrush = CreateFrozenBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
 
         private static SolidColorBrush CreateFrozenBrush(Color color)
         {

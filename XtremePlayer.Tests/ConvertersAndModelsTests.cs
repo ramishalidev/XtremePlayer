@@ -61,10 +61,10 @@ namespace XtremePlayer.Tests
         }
 
         [Theory]
-        [InlineData("Active", 0x4C, 0xAF, 0x50)]
-        [InlineData("Expired", 0xF4, 0x43, 0x36)]
-        [InlineData("Banned", 0xF4, 0x43, 0x36)]
-        [InlineData("Trial", 0xFF, 0xC1, 0x07)]
+        [InlineData("Active", 0x22, 0xC5, 0x5E)]
+        [InlineData("Expired", 0xEF, 0x44, 0x44)]
+        [InlineData("Banned", 0xEF, 0x44, 0x44)]
+        [InlineData("Trial", 0xF5, 0x9E, 0x0B)]
         public void StatusToBrushConverter_MapsAccountStatuses(string status, byte r, byte g, byte b)
         {
             var converter = new StatusToBrushConverter();

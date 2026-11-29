@@ -36,7 +36,7 @@
             </Grid.RowDefinitions>
 
             <!-- Custom Dark Title Bar -->
-            <Border x:Name="TitleBar" Grid.Row="0" Height="38" Background="#0A0A14"
+            <Border x:Name="TitleBar" Grid.Row="0" Height="38" Background="{StaticResource SidebarBrush}"
                     BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -80,7 +80,8 @@
             </Grid.ColumnDefinitions>
 
             <!-- Sidebar -->
-            <Border Grid.Column="0" Background="{StaticResource SidebarBrush}" 
+            <Border Grid.Column="0" Background="{StaticResource SidebarBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0"
                     Visibility="{Binding IsPlayerVisible, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -138,8 +139,10 @@
                     </StackPanel>
 
                     <!-- User Info -->
-                    <Border Grid.Row="3" Padding="16" Margin="8,0,8,8" 
-                            Background="{StaticResource CardBrush}" CornerRadius="10">
+                    <Border Grid.Row="3" Padding="14" Margin="10,0,10,10" 
+                            Background="{StaticResource CardBrush}"
+                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="36"/>

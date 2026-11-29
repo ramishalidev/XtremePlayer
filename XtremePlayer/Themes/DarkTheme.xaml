@@ -2,26 +2,28 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:converters="clr-namespace:XtremePlayer.Converters">
 
-    <!-- Color Palette -->
-    <Color x:Key="PrimaryColor">#7B2FBE</Color>
-    <Color x:Key="PrimaryDarkColor">#5A1F8E</Color>
-    <Color x:Key="PrimaryLightColor">#9B59B6</Color>
-    <Color x:Key="AccentColor">#E91E63</Color>
-    <Color x:Key="AccentLightColor">#F04680</Color>
-    <Color x:Key="AccentDarkColor">#C2185B</Color>
-    <Color x:Key="BackgroundColor">#0D0D1A</Color>
-    <Color x:Key="SurfaceColor">#1A1A2E</Color>
-    <Color x:Key="CardColor">#16213E</Color>
-    <Color x:Key="SidebarColor">#0F0F23</Color>
-    <Color x:Key="TextPrimaryColor">#FFFFFF</Color>
-    <Color x:Key="TextSecondaryColor">#B8B8CC</Color>
-    <Color x:Key="TextMutedColor">#9494B0</Color>
-    <Color x:Key="BorderColor">#2A2A4A</Color>
-    <Color x:Key="HoverColor">#252545</Color>
-    <Color x:Key="SelectedColor">#2D1B69</Color>
-    <Color x:Key="SuccessColor">#4CAF50</Color>
-    <Color x:Key="WarningColor">#FFC107</Color>
-    <Color x:Key="ErrorColor">#F44336</Color>
+    <!-- Color Palette (Obsidian Slate + Indigo/Cyan Media Theme) -->
+    <Color x:Key="PrimaryColor">#6366F1</Color>
+    <Color x:Key="PrimaryDarkColor">#4F46E5</Color>
+    <Color x:Key="PrimaryLightColor">#818CF8</Color>
+    <Color x:Key="AccentColor">#0EA5E9</Color>
+    <Color x:Key="AccentLightColor">#38BDF8</Color>
+    <Color x:Key="AccentDarkColor">#0284C7</Color>
+    <Color x:Key="BackgroundColor">#0B0E14</Color>
+    <Color x:Key="SidebarColor">#0F131C</Color>
+    <Color x:Key="SurfaceColor">#141925</Color>
+    <Color x:Key="CardColor">#1A2130</Color>
+    <Color x:Key="TextPrimaryColor">#F8FAFC</Color>
+    <Color x:Key="TextSecondaryColor">#CBD5E1</Color>
+    <Color x:Key="TextMutedColor">#94A3B8</Color>
+    <Color x:Key="BorderColor">#263044</Color>
+    <Color x:Key="HoverColor">#232C40</Color>
+    <Color x:Key="SelectedColor">#252D4D</Color>
+    <Color x:Key="SuccessColor">#22C55E</Color>
+    <Color x:Key="WarningColor">#F59E0B</Color>
+    <Color x:Key="ErrorColor">#EF4444</Color>
+    <Color x:Key="ErrorLightColor">#F87171</Color>
+    <Color x:Key="ErrorDarkColor">#DC2626</Color>
 
     <!-- Brushes -->
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}"/>
@@ -43,15 +45,19 @@
     <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}"/>
     <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}"/>
     <SolidColorBrush x:Key="ErrorBrush" Color="{StaticResource ErrorColor}"/>
+    <SolidColorBrush x:Key="ErrorLightBrush" Color="{StaticResource ErrorLightColor}"/>
+    <SolidColorBrush x:Key="ErrorDarkBrush" Color="{StaticResource ErrorDarkColor}"/>
+    <SolidColorBrush x:Key="OverlayScrimBrush" Color="#E60B0E14"/>
+    <SolidColorBrush x:Key="ErrorTintBrush" Color="#26EF4444"/>
 
     <LinearGradientBrush x:Key="PrimaryGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="{StaticResource PrimaryColor}" Offset="0"/>
-        <GradientStop Color="{StaticResource AccentColor}" Offset="1"/>
+        <GradientStop Color="#6366F1" Offset="0"/>
+        <GradientStop Color="#06B6D4" Offset="1"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="HeaderGradientBrush" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#1A1A2E" Offset="0"/>
-        <GradientStop Color="#16213E" Offset="1"/>
+        <GradientStop Color="#141925" Offset="0"/>
+        <GradientStop Color="#1A2130" Offset="1"/>
     </LinearGradientBrush>
 
     <!-- Fonts -->
@@ -138,6 +144,33 @@
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="border" Property="Background" Value="{StaticResource AccentDarkBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="border" Property="Opacity" Value="0.5"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="Background" Value="{StaticResource ErrorBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="border" Background="{TemplateBinding Background}" 
+                            CornerRadius="8" Padding="{TemplateBinding Padding}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            BorderBrush="{TemplateBinding BorderBrush}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{StaticResource ErrorLightBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{StaticResource ErrorDarkBrush}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="border" Property="Opacity" Value="0.5"/>
@@ -260,7 +293,8 @@
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource PrimaryFont}"/>
         <Setter Property="FontSize" Value="13"/>
-        <Setter Property="Padding" Value="16,12"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Padding" Value="14,11"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="GroupName" Value="Navigation"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -268,17 +302,21 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="border" Background="{TemplateBinding Background}" 
-                            Padding="{TemplateBinding Padding}" CornerRadius="8" Margin="8,2">
+                            Padding="{TemplateBinding Padding}" CornerRadius="8" Margin="10,2">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="32"/>
+                                <ColumnDefinition Width="4"/>
+                                <ColumnDefinition Width="30"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="icon" Text="{TemplateBinding Tag}" 
-                                       FontFamily="{StaticResource IconFont}" FontSize="16"
+                            <Border x:Name="indicator" Grid.Column="0" Width="3" Height="16" CornerRadius="1.5"
+                                    Background="{StaticResource PrimaryLightBrush}" Visibility="Collapsed"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="icon" Grid.Column="1" Text="{TemplateBinding Tag}" 
+                                       FontFamily="{StaticResource IconFont}" FontSize="15"
                                        VerticalAlignment="Center" HorizontalAlignment="Center"
                                        Foreground="{TemplateBinding Foreground}"/>
-                            <ContentPresenter Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                            <ContentPresenter Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -288,7 +326,9 @@
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="border" Property="Background" Value="{StaticResource SelectedBrush}"/>
+                            <Setter TargetName="indicator" Property="Visibility" Value="Visible"/>
                             <Setter Property="Foreground" Value="White"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
                             <Setter TargetName="icon" Property="Foreground" Value="{StaticResource PrimaryLightBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -511,7 +551,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="thumbBorder" Background="#3E3E60" CornerRadius="3" Margin="1"/>
+                    <Border x:Name="thumbBorder" Background="#334155" CornerRadius="3" Margin="1"/>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="thumbBorder" Property="Background" Value="{StaticResource PrimaryLightBrush}"/>

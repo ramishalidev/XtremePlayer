@@ -15,7 +15,9 @@
         </Grid.ColumnDefinitions>
 
         <!-- Categories Panel -->
-        <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" CornerRadius="0,12,12,0">
+        <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0"
+                CornerRadius="0,12,12,0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -62,7 +64,7 @@
                      Tag="Search channels..." Margin="0,0,0,12"/>
 
             <!-- Error Banner -->
-            <Border Grid.Row="2" Background="#33F44336" CornerRadius="8" Padding="12,8" Margin="0,0,0,12"
+            <Border Grid.Row="2" Background="{StaticResource ErrorTintBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,12"
                     Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -162,7 +164,9 @@
         </Grid>
 
         <!-- EPG Panel -->
-        <Border Grid.Column="2" Background="{StaticResource SurfaceBrush}" CornerRadius="12,0,0,12"
+        <Border Grid.Column="2" Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0"
+                CornerRadius="12,0,0,12"
                 Visibility="{Binding ShowEpg, Converter={StaticResource BoolToVisibility}}">
             <Grid>
                 <Grid.RowDefinitions>
