@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using XtremePlayer.Models;
@@ -20,6 +21,14 @@ namespace XtremePlayer.Views
                 {
                     vm.ShowMovieDetailCommand.Execute(movie);
                 }
+            }
+        }
+
+        private void Backdrop_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (ReferenceEquals(e.OriginalSource, sender) && DataContext is MoviesViewModel vm)
+            {
+                vm.CloseDetailCommand.Execute(null);
             }
         }
     }

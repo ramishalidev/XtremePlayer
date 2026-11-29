@@ -1,41 +1,46 @@
-name: Build
+name: Build & Test
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, dev, develop ]
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main, dev, develop ]
 
 jobs:
   build:
     runs-on: windows-latest
-    
+
     strategy:
+      fail-fast: false
       matrix:
         configuration: [Debug, Release]
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v7
 
-    - name: Setup MSBuild
-      uses: microsoft/setup-msbuild@v1
+    - name: Setup .NET 10 SDK
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '10.0.x'
 
-    - name: Restore NuGet packages
-      run: nuget restore XtremePlayer.sln
+    - name: Restore dependencies
+      run: dotnet restore XtremePlayer.sln
 
-    - name: Build Solution
-      run: msbuild XtremePlayer.sln /p:Configuration=${{ matrix.configuration }} /p:Platform="Any CPU"
+    - name: Build solution
+      run: dotnet build XtremePlayer.sln --configuration ${{ matrix.configuration }} --no-restore
+
+    - name: Run unit tests
+      run: dotnet test XtremePlayer.sln --configuration ${{ matrix.configuration }} --no-build --verbosity normal
+
+    - name: Publish Release artifact
+      if: matrix.configuration == 'Release'
+      run: dotnet publish XtremePlayer/XtremePlayer.csproj --configuration Release --runtime win-x64 --self-contained false --output artifacts/Release
 
     - name: Upload Build Artifacts
       if: matrix.configuration == 'Release'
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
-        name: XtremePlayer-${{ matrix.configuration }}
-        path: |
-          XtremePlayer/bin/${{ matrix.configuration }}/
-          !XtremePlayer/bin/**/obj/
+        name: XtremePlayer-Release
+        path: artifacts/Release/
         retention-days: 30
-
-    - name: List build output
-      run: dir XtremePlayer/bin -Recurse

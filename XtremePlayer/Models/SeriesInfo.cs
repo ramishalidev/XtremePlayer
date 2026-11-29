@@ -1,8 +1,9 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using Newtonsoft.Json;
 
 namespace XtremePlayer.Models
 {
-    public class SeriesInfo
+    public partial class SeriesInfo : ObservableObject
     {
         [JsonProperty("num")]
         public int Num { get; set; }
@@ -52,7 +53,9 @@ namespace XtremePlayer.Models
         [JsonProperty("category_id")]
         public string CategoryId { get; set; } = string.Empty;
 
-        public bool IsFavorite { get; set; }
+        [JsonIgnore]
+        [ObservableProperty]
+        private bool _isFavorite;
     }
 
     public class SeriesDetailInfo

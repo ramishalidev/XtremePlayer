@@ -10,6 +10,7 @@ namespace XtremePlayer.ViewModels
         private LibVLC? _libVlc;
         private MediaPlayer? _mediaPlayer;
         private readonly DispatcherTimer _positionTimer;
+        private readonly object _playerLock = new();
         private bool _disposed;
 
         [ObservableProperty]
@@ -51,11 +52,14 @@ namespace XtremePlayer.ViewModels
         [ObservableProperty]
         private bool _isLiveStream;
 
+        public bool IsSeeking { get; set; }
+
         public MediaPlayer? MediaPlayer => _mediaPlayer;
         public LibVLC? LibVLC => _libVlc;
 
         public event Action? FullScreenToggled;
         public event Action? CloseRequested;
+        public event Action? MediaEnded;
 
         public PlayerViewModel()
         {
@@ -85,55 +89,58 @@ namespace XtremePlayer.ViewModels
             _libVlc = new LibVLC(options.ToArray());
             _mediaPlayer = new MediaPlayer(_libVlc);
 
-            _mediaPlayer.Playing += (_, _) =>
-            {
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    IsPlaying = true;
-                    IsPaused = false;
-                    _positionTimer.Start();
-                });
-            };
-
-            _mediaPlayer.Paused += (_, _) =>
-            {
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    IsPaused = true;
-                });
-            };
-
-            _mediaPlayer.Stopped += (_, _) =>
-            {
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    IsPlaying = false;
-                    IsPaused = false;
-                    _positionTimer.Stop();
-                });
-            };
-
-            _mediaPlayer.EndReached += (_, _) =>
-            {
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    IsPlaying = false;
-                    _positionTimer.Stop();
-                });
-            };
-
-            _mediaPlayer.EncounteredError += (_, _) =>
-            {
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    SetError("Playback error occurred. The stream may be unavailable.");
-                    IsPlaying = false;
-                    _positionTimer.Stop();
-                });
-            };
+            _mediaPlayer.Playing += OnMediaPlaying;
+            _mediaPlayer.Paused += OnMediaPaused;
+            _mediaPlayer.Stopped += OnMediaStopped;
+            _mediaPlayer.EndReached += OnMediaEndReached;
+            _mediaPlayer.EncounteredError += OnMediaEncounteredError;
 
             _mediaPlayer.Volume = (int)Volume;
         }
+
+        private void RunOnUiThread(Action action)
+        {
+            if (_disposed) return;
+
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+            {
+                if (_disposed) return;
+                action();
+            });
+        }
+
+        private void OnMediaPlaying(object? sender, EventArgs e) => RunOnUiThread(() =>
+        {
+            IsPlaying = true;
+            IsPaused = false;
+            _positionTimer.Start();
+        });
+
+        private void OnMediaPaused(object? sender, EventArgs e) => RunOnUiThread(() =>
+        {
+            IsPaused = true;
+        });
+
+        private void OnMediaStopped(object? sender, EventArgs e) => RunOnUiThread(() =>
+        {
+            IsPlaying = false;
+            IsPaused = false;
+            _positionTimer.Stop();
+        });
+
+        private void OnMediaEndReached(object? sender, EventArgs e) => RunOnUiThread(() =>
+        {
+            IsPlaying = false;
+            _positionTimer.Stop();
+            MediaEnded?.Invoke();
+        });
+
+        private void OnMediaEncounteredError(object? sender, EventArgs e) => RunOnUiThread(() =>
+        {
+            SetError("Playback error occurred. The stream may be unavailable.");
+            IsPlaying = false;
+            _positionTimer.Stop();
+        });
 
         private void PositionTimer_Tick(object? sender, EventArgs e)
         {
@@ -142,7 +149,8 @@ namespace XtremePlayer.ViewModels
             if (_mediaPlayer.Length > 0)
             {
                 IsLiveStream = false;
-                Position = _mediaPlayer.Position * 100;
+                if (!IsSeeking)
+                    Position = _mediaPlayer.Position * 100;
                 CurrentTime = TimeSpan.FromMilliseconds(_mediaPlayer.Time);
                 TotalTime = TimeSpan.FromMilliseconds(_mediaPlayer.Length);
             }
@@ -155,13 +163,19 @@ namespace XtremePlayer.ViewModels
 
         public void Play(string url, string title)
         {
-            if (_libVlc == null || _mediaPlayer == null) return;
+            if (_libVlc == null || _mediaPlayer == null || _disposed) return;
+
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            {
+                SetError("Invalid stream URL.");
+                return;
+            }
 
             Title = title;
             StreamUrl = url;
             ErrorMessage = null;
 
-            using var media = new Media(_libVlc, new Uri(url));
+            using var media = new Media(_libVlc, uri);
             _mediaPlayer.Play(media);
         }
 
@@ -177,13 +191,21 @@ namespace XtremePlayer.ViewModels
         }
 
         [RelayCommand]
-        private void Stop()
+        public void Stop()
         {
-            if (_mediaPlayer == null) return;
+            if (_mediaPlayer == null || _disposed) return;
             _positionTimer.Stop();
 
-            // Stop must be called from a thread pool thread
-            System.Threading.ThreadPool.QueueUserWorkItem(_ => _mediaPlayer.Stop());
+            // Stop must be called off the LibVLC callback thread; lock avoids racing with Dispose()
+            var mp = _mediaPlayer;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                lock (_playerLock)
+                {
+                    if (_disposed || mp != _mediaPlayer) return;
+                    mp.Stop();
+                }
+            });
         }
 
         [RelayCommand]
@@ -218,14 +240,16 @@ namespace XtremePlayer.ViewModels
         private void SeekForward()
         {
             if (_mediaPlayer == null || IsLiveStream) return;
-            _mediaPlayer.Time += 10000; // 10 seconds
+            var length = _mediaPlayer.Length;
+            var target = _mediaPlayer.Time + 10000;
+            _mediaPlayer.Time = length > 0 ? Math.Min(length, target) : target;
         }
 
         [RelayCommand]
         private void SeekBackward()
         {
             if (_mediaPlayer == null || IsLiveStream) return;
-            _mediaPlayer.Time -= 10000; // 10 seconds
+            _mediaPlayer.Time = Math.Max(0, _mediaPlayer.Time - 10000);
         }
 
         [RelayCommand]
@@ -247,6 +271,11 @@ namespace XtremePlayer.ViewModels
         private void Close()
         {
             Stop();
+            if (IsFullScreen)
+            {
+                IsFullScreen = false;
+                FullScreenToggled?.Invoke();
+            }
             CloseRequested?.Invoke();
         }
 
@@ -257,16 +286,27 @@ namespace XtremePlayer.ViewModels
 
             _positionTimer.Stop();
 
-            if (_mediaPlayer != null)
+            lock (_playerLock)
             {
-                if (_mediaPlayer.IsPlaying)
+                if (_mediaPlayer != null)
                 {
-                    _mediaPlayer.Stop();
-                }
-                _mediaPlayer.Dispose();
-            }
+                    _mediaPlayer.Playing -= OnMediaPlaying;
+                    _mediaPlayer.Paused -= OnMediaPaused;
+                    _mediaPlayer.Stopped -= OnMediaStopped;
+                    _mediaPlayer.EndReached -= OnMediaEndReached;
+                    _mediaPlayer.EncounteredError -= OnMediaEncounteredError;
 
-            _libVlc?.Dispose();
+                    if (_mediaPlayer.IsPlaying)
+                    {
+                        _mediaPlayer.Stop();
+                    }
+                    _mediaPlayer.Dispose();
+                    _mediaPlayer = null;
+                }
+
+                _libVlc?.Dispose();
+                _libVlc = null;
+            }
         }
     }
 }

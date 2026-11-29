@@ -40,8 +40,11 @@ namespace XtremePlayer.Models
         [JsonProperty("has_archive")]
         public int HasArchive { get; set; }
 
-        public DateTime StartTime => DateTimeOffset.FromUnixTimeSeconds(StartTimestamp).LocalDateTime;
-        public DateTime EndTime => DateTimeOffset.FromUnixTimeSeconds(StopTimestamp).LocalDateTime;
+        [JsonIgnore]
+        public int TimeshiftHours { get; set; }
+
+        public DateTime StartTime => DateTimeOffset.FromUnixTimeSeconds(StartTimestamp).LocalDateTime.AddHours(TimeshiftHours);
+        public DateTime EndTime => DateTimeOffset.FromUnixTimeSeconds(StopTimestamp).LocalDateTime.AddHours(TimeshiftHours);
 
         public bool IsCurrentlyPlaying =>
             DateTime.Now >= StartTime && DateTime.Now <= EndTime;

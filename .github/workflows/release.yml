@@ -1,0 +1,110 @@
+name: Release Installer
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0, without leading v)'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Resolve version and tag
+      id: meta
+      shell: pwsh
+      run: |
+        if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+          $ver = "${{ inputs.version }}".TrimStart('v')
+          $tag = "v$ver"
+        } elseif ("${{ github.ref_type }}" -eq "tag") {
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart('v')
+        } else {
+          [xml]$csproj = Get-Content "XtremePlayer/XtremePlayer.csproj"
+          $ver = ($csproj.Project.PropertyGroup.Version | Select-Object -First 1).Trim()
+          if ([string]::IsNullOrWhiteSpace($ver)) { $ver = "1.0.0" }
+          $tag = "v$ver"
+        }
+        "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+    - name: Setup .NET 10 SDK
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Restore dependencies
+      run: dotnet restore XtremePlayer.sln
+
+    - name: Run unit tests
+      run: dotnet test XtremePlayer.sln --configuration Release --no-restore --verbosity normal
+
+    - name: Publish self-contained win-x64 build
+      run: >
+        dotnet publish XtremePlayer/XtremePlayer.csproj
+        --configuration Release
+        --runtime win-x64
+        --self-contained true
+        -p:Version=${{ steps.meta.outputs.version }}
+        --output publish/win-x64
+
+    - name: Create portable ZIP archive
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force -Path dist | Out-Null
+        Compress-Archive -Path "publish/win-x64/*" -DestinationPath "dist/XtremePlayer-Portable-win-x64-v${{ steps.meta.outputs.version }}.zip" -Force
+
+    - name: Ensure Inno Setup 6 is available
+      shell: pwsh
+      run: |
+        $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+        if (-not (Test-Path $iscc)) {
+          choco install innosetup -y --no-progress
+        }
+
+    - name: Build Windows Installer (.exe)
+      shell: pwsh
+      run: |
+        $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+        & $iscc `
+          "/DMyAppVersion=${{ steps.meta.outputs.version }}" `
+          "/DPublishDir=..\publish\win-x64" `
+          "/DOutputDir=..\dist" `
+          "installer\XtremePlayer.iss"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    - name: Upload release artifacts (workflow run)
+      uses: actions/upload-artifact@v7
+      with:
+        name: XtremePlayer-Installer-v${{ steps.meta.outputs.version }}
+        path: dist/*
+        retention-days: 30
+
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v3
+      with:
+        tag_name: ${{ steps.meta.outputs.tag }}
+        name: Xtreme IPTV Player ${{ steps.meta.outputs.tag }}
+        generate_release_notes: true
+        draft: false
+        prerelease: false
+        files: |
+          dist/XtremePlayer-Setup-v${{ steps.meta.outputs.version }}.exe
+          dist/XtremePlayer-Portable-win-x64-v${{ steps.meta.outputs.version }}.zip
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

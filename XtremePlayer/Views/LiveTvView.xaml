@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:converters="clr-namespace:XtremePlayer.Converters"
              mc:Ignorable="d"
              d:DesignHeight="700" d:DesignWidth="900">
 
@@ -44,29 +45,58 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <TextBlock Text="Live TV" Style="{StaticResource TitleText}" Margin="0,16,0,12"/>
+            <Grid Margin="0,16,0,12">
+                <TextBlock Text="Live TV" Style="{StaticResource TitleText}"/>
+                <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right"
+                        Content="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="15"
+                        ToolTip="Refresh channels" Command="{Binding RefreshCommand}"/>
+            </Grid>
 
             <!-- Search -->
             <TextBox Grid.Row="1" Style="{StaticResource ModernTextBox}" 
-                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=300}"
-                     Margin="0,0,0,12">
-                <TextBox.Tag>Search channels...</TextBox.Tag>
-            </TextBox>
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}"
+                     Tag="Search channels..." Margin="0,0,0,12"/>
+
+            <!-- Error Banner -->
+            <Border Grid.Row="2" Background="#33F44336" CornerRadius="8" Padding="12,8" Margin="0,0,0,12"
+                    Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource ErrorBrush}"
+                               FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Content="Retry" Style="{StaticResource GhostButton}"
+                            Padding="10,4" Margin="8,0,0,0" Command="{Binding RefreshCommand}"/>
+                </Grid>
+            </Border>
 
             <!-- Loading -->
-            <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center"
+            <StackPanel Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center"
                         Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}">
-                <ProgressBar IsIndeterminate="True" Width="40" Height="40" 
-                             Style="{StaticResource LoadingSpinner}"/>
+                <ProgressBar Style="{StaticResource LoadingSpinner}"/>
                 <TextBlock Text="{Binding LoadingMessage}" Style="{StaticResource BodyText}" 
                            HorizontalAlignment="Center" Margin="0,12,0,0"/>
             </StackPanel>
 
+            <!-- Empty State -->
+            <StackPanel Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center"
+                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="36"
+                           Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center"/>
+                <TextBlock Text="No channels found" Style="{StaticResource SubTitleText}"
+                           Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,12,0,4"/>
+                <TextBlock Text="Try clearing your search or selecting another category."
+                           Style="{StaticResource CaptionText}" HorizontalAlignment="Center"/>
+            </StackPanel>
+
             <!-- Channel List -->
-            <ListBox Grid.Row="2" ItemsSource="{Binding Channels}" 
+            <ListBox Grid.Row="3" ItemsSource="{Binding Channels}" 
                      SelectedItem="{Binding SelectedChannel}"
                      Style="{StaticResource ModernListBox}"
                      ItemContainerStyle="{StaticResource ModernListBoxItem}"
@@ -83,9 +113,23 @@
 
                             <!-- Channel Icon -->
                             <Border Width="40" Height="40" CornerRadius="8" 
-                                    Background="{StaticResource CardBrush}" ClipToBounds="True">
-                                <Image Source="{Binding StreamIcon}" Stretch="UniformToFill"
-                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    Background="{StaticResource CardBrush}">
+                                <Border.OpacityMask>
+                                    <VisualBrush>
+                                        <VisualBrush.Visual>
+                                            <Border Width="40" Height="40" CornerRadius="8" Background="Black"/>
+                                        </VisualBrush.Visual>
+                                    </VisualBrush>
+                                </Border.OpacityMask>
+                                <Grid>
+                                    <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Image converters:ImageHelper.SourceUrl="{Binding StreamIcon}"
+                                           converters:ImageHelper.DecodeWidth="80"
+                                           Stretch="UniformToFill"
+                                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Grid>
                             </Border>
 
                             <!-- Channel Info -->
@@ -118,7 +162,8 @@
         </Grid>
 
         <!-- EPG Panel -->
-        <Border Grid.Column="2" Background="{StaticResource SurfaceBrush}" CornerRadius="12,0,0,12">
+        <Border Grid.Column="2" Background="{StaticResource SurfaceBrush}" CornerRadius="12,0,0,12"
+                Visibility="{Binding ShowEpg, Converter={StaticResource BoolToVisibility}}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -153,9 +198,15 @@
                 </Border>
 
                 <!-- EPG Listings -->
+                <TextBlock Grid.Row="2" Text="No program guide data available for this channel."
+                           Style="{StaticResource CaptionText}" HorizontalAlignment="Center"
+                           VerticalAlignment="Center" TextWrapping="Wrap" Margin="20" TextAlignment="Center"
+                           Visibility="{Binding EpgListings.Count, Converter={StaticResource NullToVisibility}, ConverterParameter=Inverse}"/>
+
                 <ListBox Grid.Row="2" ItemsSource="{Binding EpgListings}" 
                          Style="{StaticResource ModernListBox}"
-                         ItemContainerStyle="{StaticResource ModernListBoxItem}">
+                         ItemContainerStyle="{StaticResource ModernListBoxItem}"
+                         Visibility="{Binding EpgListings.Count, Converter={StaticResource NullToVisibility}}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="0,2">

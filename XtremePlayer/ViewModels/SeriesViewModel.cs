@@ -12,6 +12,10 @@ namespace XtremePlayer.ViewModels
         private readonly SettingsService _settingsService;
         private readonly string _accountId;
         private List<SeriesInfo> _allSeries = new();
+        private List<SeriesInfo> _currentCategorySeries = new();
+        private CancellationTokenSource? _loadCts;
+        private CancellationTokenSource? _detailCts;
+        private EpisodeInfo? _currentEpisode;
 
         [ObservableProperty]
         private ObservableCollection<Category> _categories = new();
@@ -43,6 +47,9 @@ namespace XtremePlayer.ViewModels
         [ObservableProperty]
         private ObservableCollection<EpisodeInfo> _episodes = new();
 
+        [ObservableProperty]
+        private bool _isEmpty;
+
         public event Action<string, string>? PlayRequested;
 
         public SeriesViewModel(XtreamApiService apiService, SettingsService settingsService, string accountId)
@@ -50,6 +57,26 @@ namespace XtremePlayer.ViewModels
             _apiService = apiService;
             _settingsService = settingsService;
             _accountId = accountId;
+        }
+
+        public void RefreshFavoriteFlags()
+        {
+            var favIds = _settingsService.GetFavorites(_accountId, "series").Select(f => f.StreamId).ToHashSet();
+            foreach (var s in _allSeries)
+                s.IsFavorite = favIds.Contains(s.SeriesId);
+            foreach (var s in SeriesList)
+                s.IsFavorite = favIds.Contains(s.SeriesId);
+
+            if (SelectedCategory?.CategoryId == "favorites")
+                _ = LoadSeriesAsync("favorites");
+        }
+
+        [RelayCommand]
+        public async Task RefreshAsync()
+        {
+            _apiService.ClearCache();
+            _allSeries.Clear();
+            await LoadCategoriesAsync();
         }
 
         [RelayCommand]
@@ -85,123 +112,194 @@ namespace XtremePlayer.ViewModels
 
         private async Task LoadSeriesAsync(string categoryId)
         {
+            _loadCts?.Cancel();
+            _loadCts?.Dispose();
+            var cts = new CancellationTokenSource();
+            _loadCts = cts;
+
+            IsEmpty = false;
             SetLoading(true, "Loading series...");
             try
             {
+                var favIds = _settingsService.GetFavorites(_accountId, "series")
+                    .Select(f => f.StreamId)
+                    .ToHashSet();
+
+                List<SeriesInfo> streams;
                 if (categoryId == "favorites")
                 {
-                    var favs = _settingsService.GetFavorites(_accountId, "series");
                     if (_allSeries.Count == 0)
-                        _allSeries = await _apiService.GetSeriesAsync();
+                        _allSeries = await _apiService.GetSeriesAsync(null, cts.Token);
 
-                    var favSeries = _allSeries
-                        .Where(s => favs.Any(f => f.StreamId == s.SeriesId))
+                    streams = _allSeries
+                        .Where(s => favIds.Contains(s.SeriesId))
                         .ToList();
-
-                    SeriesList.Clear();
-                    foreach (var s in favSeries)
-                    {
-                        s.IsFavorite = true;
-                        SeriesList.Add(s);
-                    }
+                }
+                else if (string.IsNullOrEmpty(categoryId))
+                {
+                    if (_allSeries.Count == 0)
+                        _allSeries = await _apiService.GetSeriesAsync(null, cts.Token);
+                    streams = _allSeries;
                 }
                 else
                 {
-                    List<SeriesInfo> streams;
-                    if (string.IsNullOrEmpty(categoryId))
-                    {
-                        if (_allSeries.Count == 0)
-                            _allSeries = await _apiService.GetSeriesAsync();
-                        streams = _allSeries;
-                    }
-                    else
-                    {
-                        streams = await _apiService.GetSeriesAsync(categoryId);
-                    }
-
-                    SeriesList.Clear();
-                    foreach (var s in streams)
-                    {
-                        s.IsFavorite = _settingsService.IsFavorite(_accountId, s.SeriesId, "series");
-                        SeriesList.Add(s);
-                    }
+                    streams = await _apiService.GetSeriesAsync(categoryId, cts.Token);
                 }
+
+                if (cts.Token.IsCancellationRequested) return;
+
+                foreach (var s in streams)
+                    s.IsFavorite = favIds.Contains(s.SeriesId);
+
+                _currentCategorySeries = streams;
                 SetLoading(false);
+                ApplyFilter();
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded by a newer category selection
             }
             catch (Exception ex)
             {
-                SetError($"Failed to load series: {ex.Message}");
+                if (!cts.Token.IsCancellationRequested)
+                    SetError($"Failed to load series: {ex.Message}");
             }
         }
 
         partial void OnSearchTextChanged(string value)
         {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                if (SelectedCategory != null)
-                    _ = LoadSeriesAsync(SelectedCategory.CategoryId);
-                return;
-            }
+            ApplyFilter();
+        }
 
-            var filtered = _allSeries
-                .Where(s => s.Name.Contains(value, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+        private void ApplyFilter()
+        {
+            var source = _currentCategorySeries;
+            IEnumerable<SeriesInfo> filtered = string.IsNullOrWhiteSpace(SearchText)
+                ? source
+                : source.Where(s => s.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
 
-            SeriesList.Clear();
-            foreach (var s in filtered)
-            {
-                s.IsFavorite = _settingsService.IsFavorite(_accountId, s.SeriesId, "series");
-                SeriesList.Add(s);
-            }
+            SeriesList = new ObservableCollection<SeriesInfo>(filtered);
+            IsEmpty = !IsLoading && !HasError && SeriesList.Count == 0;
         }
 
         [RelayCommand]
         private async Task ShowSeriesDetailAsync(SeriesInfo? series)
         {
             if (series == null) return;
+
+            _detailCts?.Cancel();
+            _detailCts?.Dispose();
+            var cts = new CancellationTokenSource();
+            _detailCts = cts;
+
+            SeriesDetail = null;
+            Seasons.Clear();
+            Episodes.Clear();
             SelectedSeries = series;
             ShowDetail = true;
 
             try
             {
-                SeriesDetail = await _apiService.GetSeriesInfoAsync(series.SeriesId);
-                Seasons.Clear();
-                Episodes.Clear();
+                var detail = await _apiService.GetSeriesInfoAsync(series.SeriesId, cts.Token);
+                if (cts.Token.IsCancellationRequested) return;
 
-                if (SeriesDetail?.Seasons != null)
-                {
-                    foreach (var season in SeriesDetail.Seasons)
-                        Seasons.Add(season);
-                    SelectedSeason = Seasons.FirstOrDefault();
-                }
+                SeriesDetail = detail;
+                if (detail == null) return;
+
+                var seasonList = detail.Seasons?.Count > 0
+                    ? detail.Seasons
+                    : BuildFallbackSeasons(detail.Episodes);
+
+                foreach (var season in seasonList)
+                    Seasons.Add(season);
+
+                SelectedSeason = Seasons.FirstOrDefault();
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded
             }
             catch
             {
-                SeriesDetail = null;
+                if (!cts.Token.IsCancellationRequested)
+                    SeriesDetail = null;
             }
+        }
+
+        private static List<SeasonInfo> BuildFallbackSeasons(Dictionary<string, List<EpisodeInfo>>? episodes)
+        {
+            if (episodes == null || episodes.Count == 0) return new();
+
+            return episodes
+                .Select(kvp => new
+                {
+                    Key = kvp.Key,
+                    Num = int.TryParse(kvp.Key, out var n) ? n : 0,
+                    Count = kvp.Value?.Count ?? 0
+                })
+                .OrderBy(x => x.Num)
+                .Select(x => new SeasonInfo
+                {
+                    SeasonNumber = x.Num,
+                    Name = x.Num > 0 ? $"Season {x.Num}" : $"Season {x.Key}",
+                    EpisodeCount = x.Count
+                })
+                .ToList();
         }
 
         partial void OnSelectedSeasonChanged(SeasonInfo? value)
         {
             Episodes.Clear();
-            if (value != null && SeriesDetail?.Episodes != null)
+            if (value == null || SeriesDetail?.Episodes == null) return;
+
+            var seasonKey = value.SeasonNumber.ToString();
+            if (SeriesDetail.Episodes.TryGetValue(seasonKey, out var eps))
             {
-                var seasonKey = value.SeasonNumber.ToString();
-                if (SeriesDetail.Episodes.TryGetValue(seasonKey, out var eps))
-                {
-                    foreach (var ep in eps)
-                        Episodes.Add(ep);
-                }
+                foreach (var ep in eps)
+                    Episodes.Add(ep);
+                return;
             }
+
+            foreach (var ep in SeriesDetail.Episodes.Values.SelectMany(list => list).Where(e => e.Season == value.SeasonNumber))
+                Episodes.Add(ep);
         }
 
         [RelayCommand]
         private void PlayEpisode(EpisodeInfo? episode)
         {
             if (episode == null) return;
+            _currentEpisode = episode;
             var url = _apiService.GetSeriesStreamUrl(episode.Id, episode.ContainerExtension);
             var title = $"{SelectedSeries?.Name} - S{episode.Season:D2}E{episode.EpisodeNum:D2} - {episode.Title}";
             PlayRequested?.Invoke(url, title);
+        }
+
+        public bool TryPlayNextEpisode()
+        {
+            if (_currentEpisode == null || SeriesDetail?.Episodes == null) return false;
+
+            var currentIdx = Episodes.IndexOf(_currentEpisode);
+            if (currentIdx >= 0 && currentIdx + 1 < Episodes.Count)
+            {
+                PlayEpisode(Episodes[currentIdx + 1]);
+                return true;
+            }
+
+            if (SelectedSeason != null)
+            {
+                var seasonIdx = Seasons.IndexOf(SelectedSeason);
+                if (seasonIdx >= 0 && seasonIdx + 1 < Seasons.Count)
+                {
+                    SelectedSeason = Seasons[seasonIdx + 1];
+                    if (Episodes.Count > 0)
+                    {
+                        PlayEpisode(Episodes[0]);
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         [RelayCommand]
@@ -213,18 +311,17 @@ namespace XtremePlayer.ViewModels
             {
                 _settingsService.RemoveFavorite(_accountId, series.SeriesId, "series");
                 series.IsFavorite = false;
+
+                if (SelectedCategory?.CategoryId == "favorites")
+                {
+                    _currentCategorySeries.Remove(series);
+                    SeriesList.Remove(series);
+                }
             }
             else
             {
                 _settingsService.AddFavorite(_accountId, series.SeriesId, series.Name, series.Cover, "series");
                 series.IsFavorite = true;
-            }
-
-            var idx = SeriesList.IndexOf(series);
-            if (idx >= 0)
-            {
-                SeriesList.RemoveAt(idx);
-                SeriesList.Insert(idx, series);
             }
         }
 

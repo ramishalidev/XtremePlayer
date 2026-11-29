@@ -29,15 +29,19 @@ namespace XtremePlayer.ViewModels
         private string _windowTitle = "Xtreme IPTV Player";
 
         private PlayerViewModel? _playerViewModel;
+        private Action? _playNextAction;
 
         public PlayerViewModel? PlayerVM => _playerViewModel;
 
         public event Action<bool>? FullScreenChanged;
+        public event Action<UserAccount>? LoggedIn;
 
         public MainViewModel()
         {
             _apiService = new XtreamApiService();
             _settingsService = new SettingsService();
+            _apiService.SetAllowInsecureSsl(_settingsService.Settings.AllowInsecureSsl);
+            Converters.ImageHelper.AllowInsecureSsl = _settingsService.Settings.AllowInsecureSsl;
         }
 
         public void Initialize()
@@ -92,6 +96,7 @@ namespace XtremePlayer.ViewModels
             IsLoggedIn = true;
             WindowTitle = $"Xtreme IPTV Player - {account.Name}";
             NavigateTo("Dashboard");
+            LoggedIn?.Invoke(account);
         }
 
         [RelayCommand]
@@ -102,6 +107,11 @@ namespace XtremePlayer.ViewModels
             // Hide player when navigating away
             if (page != "Player" && IsPlayerVisible)
             {
+                if (_playerViewModel?.IsFullScreen == true)
+                {
+                    _playerViewModel.IsFullScreen = false;
+                    FullScreenChanged?.Invoke(false);
+                }
                 _playerViewModel?.Stop();
                 IsPlayerVisible = false;
             }
@@ -109,24 +119,43 @@ namespace XtremePlayer.ViewModels
             CurrentPage = page;
         }
 
-        public void PlayStream(string url, string title)
+        public void PlayStream(string url, string title, Action? playNextAction = null)
         {
+            _playNextAction = playNextAction;
+
             if (_playerViewModel == null)
             {
                 _playerViewModel = new PlayerViewModel();
                 _playerViewModel.Initialize(_settingsService.Settings.HardwareAcceleration);
                 _playerViewModel.Volume = _settingsService.Settings.Volume;
                 _playerViewModel.FullScreenToggled += () => FullScreenChanged?.Invoke(_playerViewModel.IsFullScreen);
+                _playerViewModel.MediaEnded += () =>
+                {
+                    if (_settingsService.Settings.AutoPlayNext)
+                        _playNextAction?.Invoke();
+                };
                 _playerViewModel.CloseRequested += () =>
                 {
+                    _playNextAction = null;
                     IsPlayerVisible = false;
                     OnPropertyChanged(nameof(PlayerVM));
                 };
+                OnPropertyChanged(nameof(PlayerVM));
             }
 
             _playerViewModel.Play(url, title);
             IsPlayerVisible = true;
             OnPropertyChanged(nameof(PlayerVM));
+        }
+
+        public void ApplySettings()
+        {
+            _apiService.SetAllowInsecureSsl(_settingsService.Settings.AllowInsecureSsl);
+            Converters.ImageHelper.AllowInsecureSsl = _settingsService.Settings.AllowInsecureSsl;
+            if (_playerViewModel != null)
+            {
+                _playerViewModel.Volume = _settingsService.Settings.Volume;
+            }
         }
 
         public XtreamApiService ApiService => _apiService;
@@ -136,10 +165,12 @@ namespace XtremePlayer.ViewModels
         {
             _playerViewModel?.Dispose();
             _playerViewModel = null;
+            OnPropertyChanged(nameof(PlayerVM));
             IsPlayerVisible = false;
             _settingsService.Settings.SelectedAccountId = string.Empty;
             _settingsService.Save();
             CurrentAccount = null;
+            WindowTitle = "Xtreme IPTV Player";
             IsLoggedIn = false;
             ShowLogin();
         }

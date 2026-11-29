@@ -1,8 +1,9 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using Newtonsoft.Json;
 
 namespace XtremePlayer.Models
 {
-    public class VodInfo
+    public partial class VodInfo : ObservableObject
     {
         [JsonProperty("num")]
         public int Num { get; set; }
@@ -40,7 +41,9 @@ namespace XtremePlayer.Models
         [JsonProperty("direct_source")]
         public string DirectSource { get; set; } = string.Empty;
 
-        public bool IsFavorite { get; set; }
+        [JsonIgnore]
+        [ObservableProperty]
+        private bool _isFavorite;
     }
 
     public class VodDetailInfo
