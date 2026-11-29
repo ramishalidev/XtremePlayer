@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:views="clr-namespace:XtremePlayer.Views"
+        xmlns:vm="clr-namespace:XtremePlayer.ViewModels"
         mc:Ignorable="d"
         Title="{Binding WindowTitle}" 
         Height="800" Width="1280"
@@ -126,11 +127,16 @@
                     Visibility="{Binding CurrentPage, Converter={StaticResource PageVisibility}, ConverterParameter=Settings}"/>
             </Grid>
 
-            <!-- Player (full area when visible) -->
-            <Grid Grid.Column="0" Grid.ColumnSpan="2"
-                  Visibility="{Binding IsPlayerVisible, Converter={StaticResource BoolToVisibility}}">
-                <views:PlayerView x:Name="PlayerViewControl" DataContext="{Binding PlayerVM}"/>
-            </Grid>
+            <!-- Player (mounted only when visible to avoid LibVLC VideoView ghost foreground window) -->
+            <ContentControl Grid.Column="0" Grid.ColumnSpan="2"
+                            Content="{Binding ActivePlayerVM}"
+                            Visibility="{Binding IsPlayerVisible, Converter={StaticResource BoolToVisibility}}">
+                <ContentControl.Resources>
+                    <DataTemplate DataType="{x:Type vm:PlayerViewModel}">
+                        <views:PlayerView/>
+                    </DataTemplate>
+                </ContentControl.Resources>
+            </ContentControl>
         </Grid>
     </Grid>
 </Window>

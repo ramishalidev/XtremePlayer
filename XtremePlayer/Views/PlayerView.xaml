@@ -20,7 +20,7 @@
 
                 <!-- Top Bar Overlay -->
                 <Border Grid.Row="0" VerticalAlignment="Top" Padding="16,12"
-                        Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
+                        Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                     <Border.Background>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                             <GradientStop Color="#CC000000" Offset="0"/>
@@ -51,7 +51,7 @@
 
                 <!-- Error Overlay -->
                 <Border Grid.Row="0" Grid.RowSpan="2" Background="#CC000000" 
-                        Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+                        Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <TextBlock Text="⚠" FontSize="48" Foreground="{StaticResource ErrorBrush}" 
                                    HorizontalAlignment="Center"/>
@@ -66,13 +66,13 @@
                 <!-- LIVE indicator -->
                 <Border Grid.Row="0" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                         Margin="16,0,0,16" Background="#CCFF0000" CornerRadius="4" Padding="8,4"
-                        Visibility="{Binding IsLiveStream, Converter={StaticResource BoolToVisibility}}">
+                        Visibility="{Binding IsLiveStream, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
                     <TextBlock Text="● LIVE" Foreground="White" FontSize="12" FontWeight="Bold"/>
                 </Border>
 
                 <!-- Bottom Controls -->
                 <Border Grid.Row="1" Padding="16,8,16,16"
-                        Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
+                        Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
             <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                     <GradientStop Color="#00000000" Offset="0"/>
