@@ -18,7 +18,9 @@
                            Style="{StaticResource BodyText}" Margin="0,0,0,32"/>
 
                 <!-- Account Info Card -->
-                <Border Background="{StaticResource CardBrush}" CornerRadius="12" Padding="24" Margin="0,0,0,32">
+                <Border Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                        CornerRadius="12" Padding="24" Margin="0,0,0,28">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -63,13 +65,16 @@
                     <UniformGrid.Resources>
                         <Style x:Key="DashboardTileStyle" TargetType="Border">
                             <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                            <Setter Property="BorderThickness" Value="1"/>
                             <Setter Property="CornerRadius" Value="16"/>
-                            <Setter Property="Padding" Value="32,40"/>
+                            <Setter Property="Padding" Value="32,38"/>
                             <Setter Property="Margin" Value="8"/>
                             <Setter Property="Cursor" Value="Hand"/>
                             <Style.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter Property="Background" Value="{StaticResource HoverBrush}"/>
+                                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
                                 </Trigger>
                             </Style.Triggers>
                         </Style>
@@ -79,7 +84,7 @@
                     <Border Style="{StaticResource DashboardTileStyle}" MouseLeftButtonUp="LiveTV_Click">
                         <StackPanel HorizontalAlignment="Center">
                             <Border Width="64" Height="64" CornerRadius="32" 
-                                    Background="#337B2FBE" HorizontalAlignment="Center" Margin="0,0,0,16">
+                                    Background="#266366F1" HorizontalAlignment="Center" Margin="0,0,0,16">
                                 <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="26"
                                            Foreground="{StaticResource PrimaryLightBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -95,9 +100,9 @@
                     <Border Style="{StaticResource DashboardTileStyle}" MouseLeftButtonUp="Movies_Click">
                         <StackPanel HorizontalAlignment="Center">
                             <Border Width="64" Height="64" CornerRadius="32" 
-                                    Background="#33E91E63" HorizontalAlignment="Center" Margin="0,0,0,16">
+                                    Background="#260EA5E9" HorizontalAlignment="Center" Margin="0,0,0,16">
                                 <TextBlock Text="&#xE8B2;" FontFamily="{StaticResource IconFont}" FontSize="26"
-                                           Foreground="{StaticResource AccentBrush}"
+                                           Foreground="{StaticResource AccentLightBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock Text="Movies" Style="{StaticResource SubTitleText}" 
@@ -111,7 +116,7 @@
                     <Border Style="{StaticResource DashboardTileStyle}" MouseLeftButtonUp="Series_Click">
                         <StackPanel HorizontalAlignment="Center">
                             <Border Width="64" Height="64" CornerRadius="32" 
-                                    Background="#334CAF50" HorizontalAlignment="Center" Margin="0,0,0,16">
+                                    Background="#2622C55E" HorizontalAlignment="Center" Margin="0,0,0,16">
                                 <TextBlock Text="&#xE93C;" FontFamily="{StaticResource IconFont}" FontSize="26"
                                            Foreground="{StaticResource SuccessBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -127,9 +132,9 @@
                     <Border Style="{StaticResource DashboardTileStyle}" MouseLeftButtonUp="CatchUp_Click">
                         <StackPanel HorizontalAlignment="Center">
                             <Border Width="64" Height="64" CornerRadius="32" 
-                                    Background="#33FF9800" HorizontalAlignment="Center" Margin="0,0,0,16">
+                                    Background="#26F97316" HorizontalAlignment="Center" Margin="0,0,0,16">
                                 <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="26"
-                                           Foreground="#FF9800"
+                                           Foreground="#FB923C"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock Text="Catch Up" Style="{StaticResource SubTitleText}" 
@@ -143,7 +148,7 @@
                     <Border Style="{StaticResource DashboardTileStyle}" MouseLeftButtonUp="Favorites_Click">
                         <StackPanel HorizontalAlignment="Center">
                             <Border Width="64" Height="64" CornerRadius="32" 
-                                    Background="#33FFC107" HorizontalAlignment="Center" Margin="0,0,0,16">
+                                    Background="#26F59E0B" HorizontalAlignment="Center" Margin="0,0,0,16">
                                 <TextBlock Text="&#xE734;" FontFamily="{StaticResource IconFont}" FontSize="26"
                                            Foreground="{StaticResource WarningBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -159,9 +164,9 @@
                     <Border Style="{StaticResource DashboardTileStyle}" MouseLeftButtonUp="Settings_Click">
                         <StackPanel HorizontalAlignment="Center">
                             <Border Width="64" Height="64" CornerRadius="32" 
-                                    Background="#33607D8B" HorizontalAlignment="Center" Margin="0,0,0,16">
+                                    Background="#2694A3B8" HorizontalAlignment="Center" Margin="0,0,0,16">
                                 <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="26"
-                                           Foreground="#90A4AE"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock Text="Settings" Style="{StaticResource SubTitleText}" 

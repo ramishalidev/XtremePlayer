@@ -14,6 +14,7 @@ namespace XtremePlayer
         private MainViewModel _viewModel = null!;
         private bool _isInitialized;
         private bool _isFullScreen;
+        private bool _isNavigating;
         private WindowState _restoreWindowState = WindowState.Normal;
 
         [DllImport("dwmapi.dll")]
@@ -178,47 +179,59 @@ namespace XtremePlayer
 
         private void NavigateToPage(string page)
         {
-            if (_viewModel == null) return;
-            _viewModel.NavigateTo(page);
+            if (_viewModel == null || _isNavigating) return;
 
-            // Load data when first visiting
-            switch (page)
+            _isNavigating = true;
+            try
             {
-                case "LiveTV":
-                    if (LiveTvViewControl.DataContext is LiveTvViewModel liveTv)
-                    {
-                        liveTv.RefreshSettings();
-                        if (liveTv.Categories.Count == 0)
-                            _ = liveTv.LoadCategoriesAsync();
-                    }
-                    NavLiveTV.IsChecked = true;
-                    break;
-                case "Movies":
-                    if (MoviesViewControl.DataContext is MoviesViewModel movies && movies.Categories.Count == 0)
-                        _ = movies.LoadCategoriesAsync();
-                    NavMovies.IsChecked = true;
-                    break;
-                case "Series":
-                    if (SeriesViewControl.DataContext is SeriesViewModel series && series.Categories.Count == 0)
-                        _ = series.LoadCategoriesAsync();
-                    NavSeries.IsChecked = true;
-                    break;
-                case "Dashboard":
-                    NavDashboard.IsChecked = true;
-                    break;
-                case "Settings":
-                    NavSettings.IsChecked = true;
-                    break;
-                case "Favorites":
-                    // Navigate to Live TV with favorites category selected
-                    if (LiveTvViewControl.DataContext is LiveTvViewModel liveTvFav)
-                    {
-                        liveTvFav.RefreshSettings();
-                        liveTvFav.SelectFavoritesCategory();
-                    }
-                    _viewModel.NavigateTo("LiveTV");
-                    NavFavorites.IsChecked = true;
-                    break;
+                // Load data when first visiting
+                switch (page)
+                {
+                    case "LiveTV":
+                        _viewModel.NavigateTo("LiveTV");
+                        if (LiveTvViewControl.DataContext is LiveTvViewModel liveTv)
+                        {
+                            liveTv.RefreshSettings();
+                            if (liveTv.Categories.Count == 0)
+                                _ = liveTv.LoadCategoriesAsync();
+                        }
+                        NavLiveTV.IsChecked = true;
+                        break;
+                    case "Movies":
+                        _viewModel.NavigateTo("Movies");
+                        if (MoviesViewControl.DataContext is MoviesViewModel movies && movies.Categories.Count == 0)
+                            _ = movies.LoadCategoriesAsync();
+                        NavMovies.IsChecked = true;
+                        break;
+                    case "Series":
+                        _viewModel.NavigateTo("Series");
+                        if (SeriesViewControl.DataContext is SeriesViewModel series && series.Categories.Count == 0)
+                            _ = series.LoadCategoriesAsync();
+                        NavSeries.IsChecked = true;
+                        break;
+                    case "Dashboard":
+                        _viewModel.NavigateTo("Dashboard");
+                        NavDashboard.IsChecked = true;
+                        break;
+                    case "Settings":
+                        _viewModel.NavigateTo("Settings");
+                        NavSettings.IsChecked = true;
+                        break;
+                    case "Favorites":
+                        // Navigate to Live TV with favorites category selected
+                        _viewModel.NavigateTo("LiveTV");
+                        if (LiveTvViewControl.DataContext is LiveTvViewModel liveTvFav)
+                        {
+                            liveTvFav.RefreshSettings();
+                            liveTvFav.SelectFavoritesCategory();
+                        }
+                        NavFavorites.IsChecked = true;
+                        break;
+                }
+            }
+            finally
+            {
+                _isNavigating = false;
             }
         }
 

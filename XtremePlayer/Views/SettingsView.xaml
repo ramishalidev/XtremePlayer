@@ -14,7 +14,9 @@
                 <!-- Account Section -->
                 <TextBlock Text="ACCOUNT" FontSize="12" FontWeight="Bold" 
                            Foreground="{StaticResource PrimaryLightBrush}" Margin="0,0,0,12"/>
-                <Border Background="{StaticResource CardBrush}" CornerRadius="12" Padding="20" Margin="0,0,0,24">
+                <Border Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                        CornerRadius="12" Padding="20" Margin="0,0,0,24">
                     <StackPanel>
                         <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>
@@ -44,7 +46,7 @@
                             <TextBlock Grid.Column="1" Text="{Binding ServerUrl}" 
                                        Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
                         </Grid>
-                        <Button Content="Logout" Style="{StaticResource AccentButton}" 
+                        <Button Content="Logout" Style="{StaticResource DangerButton}" 
                                 HorizontalAlignment="Left" Padding="24,8"
                                 Command="{Binding LogoutCommand}"/>
                     </StackPanel>
@@ -53,7 +55,9 @@
                 <!-- Player Section -->
                 <TextBlock Text="PLAYER" FontSize="12" FontWeight="Bold" 
                            Foreground="{StaticResource PrimaryLightBrush}" Margin="0,0,0,12"/>
-                <Border Background="{StaticResource CardBrush}" CornerRadius="12" Padding="20" Margin="0,0,0,24">
+                <Border Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                        CornerRadius="12" Padding="20" Margin="0,0,0,24">
                     <StackPanel>
                         <Grid Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>
@@ -124,7 +128,9 @@
                 <!-- EPG Section -->
                 <TextBlock Text="EPG (PROGRAM GUIDE)" FontSize="12" FontWeight="Bold" 
                            Foreground="{StaticResource PrimaryLightBrush}" Margin="0,0,0,12"/>
-                <Border Background="{StaticResource CardBrush}" CornerRadius="12" Padding="20" Margin="0,0,0,24">
+                <Border Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                        CornerRadius="12" Padding="20" Margin="0,0,0,24">
                     <StackPanel>
                         <Grid Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>
@@ -160,7 +166,9 @@
                 <!-- Security & Data Section -->
                 <TextBlock Text="SECURITY &amp; DATA" FontSize="12" FontWeight="Bold" 
                            Foreground="{StaticResource PrimaryLightBrush}" Margin="0,0,0,12"/>
-                <Border Background="{StaticResource CardBrush}" CornerRadius="12" Padding="20" Margin="0,0,0,24">
+                <Border Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                        CornerRadius="12" Padding="20" Margin="0,0,0,24">
                     <StackPanel>
                         <Grid Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>

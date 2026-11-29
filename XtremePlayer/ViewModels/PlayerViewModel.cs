@@ -12,6 +12,7 @@ namespace XtremePlayer.ViewModels
         private readonly DispatcherTimer _positionTimer;
         private readonly object _playerLock = new();
         private bool _disposed;
+        private int _playGeneration;
 
         [ObservableProperty]
         private string _title = string.Empty;
@@ -121,26 +122,41 @@ namespace XtremePlayer.ViewModels
             IsPaused = true;
         });
 
-        private void OnMediaStopped(object? sender, EventArgs e) => RunOnUiThread(() =>
+        private void OnMediaStopped(object? sender, EventArgs e)
         {
-            IsPlaying = false;
-            IsPaused = false;
-            _positionTimer.Stop();
-        });
+            int gen = Volatile.Read(ref _playGeneration);
+            RunOnUiThread(() =>
+            {
+                if (gen != Volatile.Read(ref _playGeneration)) return;
+                IsPlaying = false;
+                IsPaused = false;
+                _positionTimer.Stop();
+            });
+        }
 
-        private void OnMediaEndReached(object? sender, EventArgs e) => RunOnUiThread(() =>
+        private void OnMediaEndReached(object? sender, EventArgs e)
         {
-            IsPlaying = false;
-            _positionTimer.Stop();
-            MediaEnded?.Invoke();
-        });
+            int gen = Volatile.Read(ref _playGeneration);
+            RunOnUiThread(() =>
+            {
+                if (gen != Volatile.Read(ref _playGeneration)) return;
+                IsPlaying = false;
+                _positionTimer.Stop();
+                MediaEnded?.Invoke();
+            });
+        }
 
-        private void OnMediaEncounteredError(object? sender, EventArgs e) => RunOnUiThread(() =>
+        private void OnMediaEncounteredError(object? sender, EventArgs e)
         {
-            SetError("Playback error occurred. The stream may be unavailable.");
-            IsPlaying = false;
-            _positionTimer.Stop();
-        });
+            int gen = Volatile.Read(ref _playGeneration);
+            RunOnUiThread(() =>
+            {
+                if (gen != Volatile.Read(ref _playGeneration)) return;
+                SetError("Playback error occurred. The stream may be unavailable.");
+                IsPlaying = false;
+                _positionTimer.Stop();
+            });
+        }
 
         private void PositionTimer_Tick(object? sender, EventArgs e)
         {
@@ -171,12 +187,22 @@ namespace XtremePlayer.ViewModels
                 return;
             }
 
+            Interlocked.Increment(ref _playGeneration);
             Title = title;
             StreamUrl = url;
             ErrorMessage = null;
+            ShowControls = true;
+            IsLiveStream = false;
+            Position = 0;
+            CurrentTime = TimeSpan.Zero;
+            TotalTime = TimeSpan.Zero;
 
-            using var media = new Media(_libVlc, uri);
-            _mediaPlayer.Play(media);
+            lock (_playerLock)
+            {
+                if (_disposed || _libVlc == null || _mediaPlayer == null) return;
+                using var media = new Media(_libVlc, uri);
+                _mediaPlayer.Play(media);
+            }
         }
 
         [RelayCommand]

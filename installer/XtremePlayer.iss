@@ -16,9 +16,16 @@ AppName=Xtreme IPTV Player
 AppVersion={#MyAppVersion}
 AppVerName=Xtreme IPTV Player {#MyAppVersion}
 AppPublisher=XtremePlayer
+AppMutex=XtremePlayerSingleInstanceMutex
 DefaultDirName={autopf}\XtremePlayer
 DefaultGroupName=Xtreme IPTV Player
+UsePreviousAppDir=yes
+UsePreviousTasks=yes
+DisableDirPage=auto
 DisableProgramGroupPage=yes
+CloseApplications=force
+CloseApplicationsFilter=XtremePlayer.exe
+RestartApplications=yes
 LicenseFile=..\LICENSE
 OutputDir={#OutputDir}
 OutputBaseFilename=XtremePlayer-Setup-v{#MyAppVersion}
@@ -38,12 +45,18 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+[InstallDelete]
+Type: files; Name: "{app}\*.dll"
+Type: files; Name: "{app}\*.exe"
+Type: files; Name: "{app}\*.json"
+Type: filesandordirs; Name: "{app}\libvlc"
+
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Xtreme IPTV Player"; Filename: "{app}\XtremePlayer.exe"
-Name: "{autodesktop}\Xtreme IPTV Player"; Filename: "{app}\XtremePlayer.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Xtreme IPTV Player"; Filename: "{app}\XtremePlayer.exe"; IconFilename: "{app}\XtremePlayer.exe"
+Name: "{autodesktop}\Xtreme IPTV Player"; Filename: "{app}\XtremePlayer.exe"; IconFilename: "{app}\XtremePlayer.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\XtremePlayer.exe"; Description: "{cm:LaunchProgram,Xtreme IPTV Player}"; Flags: nowait postinstall skipifsilent
