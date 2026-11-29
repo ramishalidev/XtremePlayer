@@ -119,11 +119,28 @@ namespace XtremePlayer.Views
             return false;
         }
 
+        private void ProgressSlider_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (DataContext is PlayerViewModel vm)
+            {
+                vm.IsSeeking = true;
+            }
+        }
+
         private void ProgressSlider_MouseUp(object sender, MouseButtonEventArgs e)
         {
             if (DataContext is PlayerViewModel vm && sender is Slider slider)
             {
                 vm.SeekCommand.Execute(slider.Value);
+                vm.IsSeeking = false;
+            }
+        }
+
+        private void ProgressSlider_LostMouseCapture(object sender, MouseEventArgs e)
+        {
+            if (DataContext is PlayerViewModel vm)
+            {
+                vm.IsSeeking = false;
             }
         }
 

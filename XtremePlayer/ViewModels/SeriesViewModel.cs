@@ -47,6 +47,9 @@ namespace XtremePlayer.ViewModels
         [ObservableProperty]
         private ObservableCollection<EpisodeInfo> _episodes = new();
 
+        [ObservableProperty]
+        private bool _isEmpty;
+
         public event Action<string, string>? PlayRequested;
 
         public SeriesViewModel(XtreamApiService apiService, SettingsService settingsService, string accountId)
@@ -66,6 +69,14 @@ namespace XtremePlayer.ViewModels
 
             if (SelectedCategory?.CategoryId == "favorites")
                 _ = LoadSeriesAsync("favorites");
+        }
+
+        [RelayCommand]
+        public async Task RefreshAsync()
+        {
+            _apiService.ClearCache();
+            _allSeries.Clear();
+            await LoadCategoriesAsync();
         }
 
         [RelayCommand]
@@ -106,6 +117,7 @@ namespace XtremePlayer.ViewModels
             var cts = new CancellationTokenSource();
             _loadCts = cts;
 
+            IsEmpty = false;
             SetLoading(true, "Loading series...");
             try
             {
@@ -140,8 +152,8 @@ namespace XtremePlayer.ViewModels
                     s.IsFavorite = favIds.Contains(s.SeriesId);
 
                 _currentCategorySeries = streams;
-                ApplyFilter();
                 SetLoading(false);
+                ApplyFilter();
             }
             catch (OperationCanceledException)
             {
@@ -167,6 +179,7 @@ namespace XtremePlayer.ViewModels
                 : source.Where(s => s.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
 
             SeriesList = new ObservableCollection<SeriesInfo>(filtered);
+            IsEmpty = !IsLoading && !HasError && SeriesList.Count == 0;
         }
 
         [RelayCommand]

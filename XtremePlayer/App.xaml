@@ -19,6 +19,8 @@
             <converters:FavoriteColorConverter x:Key="FavoriteColor"/>
             <converters:TimeSpanFormatConverter x:Key="TimeSpanFormat"/>
             <converters:PageVisibilityConverter x:Key="PageVisibility"/>
+            <converters:StatusToBrushConverter x:Key="StatusToBrush"/>
+            <converters:RatingVisibilityConverter x:Key="RatingVisibility"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

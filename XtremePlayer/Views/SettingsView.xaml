@@ -32,7 +32,8 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Status" Style="{StaticResource BodyText}"/>
                             <TextBlock Grid.Column="1" Text="{Binding AccountStatus}" 
-                                       Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold"/>
+                                       Foreground="{Binding AccountStatus, Converter={StaticResource StatusToBrush}}"
+                                       FontWeight="SemiBold"/>
                         </Grid>
                         <Grid Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>

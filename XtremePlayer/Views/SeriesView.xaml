@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:converters="clr-namespace:XtremePlayer.Converters"
+             xmlns:controls="clr-namespace:XtremePlayer.Controls"
              mc:Ignorable="d"
              d:DesignHeight="700" d:DesignWidth="900">
 
@@ -40,82 +42,139 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <TextBlock Text="TV Series" Style="{StaticResource TitleText}" Margin="0,16,0,12"/>
+            <Grid Margin="0,16,0,12">
+                <TextBlock Text="TV Series" Style="{StaticResource TitleText}"/>
+                <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right"
+                        Content="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="15"
+                        ToolTip="Refresh series" Command="{Binding RefreshCommand}"/>
+            </Grid>
 
             <TextBox Grid.Row="1" Style="{StaticResource ModernTextBox}" 
-                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=300}"
-                     Margin="0,0,0,12"/>
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}"
+                     Tag="Search TV series..." Margin="0,0,0,12"/>
+
+            <!-- Error Banner -->
+            <Border Grid.Row="2" Background="#33F44336" CornerRadius="8" Padding="12,8" Margin="0,0,0,12"
+                    Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource ErrorBrush}"
+                               FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Content="Retry" Style="{StaticResource GhostButton}"
+                            Padding="10,4" Margin="8,0,0,0" Command="{Binding RefreshCommand}"/>
+                </Grid>
+            </Border>
 
             <!-- Loading -->
-            <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center"
+            <StackPanel Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center"
                         Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}">
-                <ProgressBar IsIndeterminate="True" Width="40" Height="40" 
-                             Style="{StaticResource LoadingSpinner}"/>
+                <ProgressBar Style="{StaticResource LoadingSpinner}"/>
                 <TextBlock Text="{Binding LoadingMessage}" Style="{StaticResource BodyText}" 
                            HorizontalAlignment="Center" Margin="0,12,0,0"/>
             </StackPanel>
 
-            <!-- Series Grid -->
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+            <!-- Empty State -->
+            <StackPanel Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center"
+                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="&#xE93C;" FontFamily="{StaticResource IconFont}" FontSize="36"
+                           Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center"/>
+                <TextBlock Text="No series found" Style="{StaticResource SubTitleText}"
+                           Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,12,0,4"/>
+                <TextBlock Text="Try clearing your search or selecting another category."
+                           Style="{StaticResource CaptionText}" HorizontalAlignment="Center"/>
+            </StackPanel>
+
+            <!-- Virtualized Series Grid -->
+            <ItemsControl Grid.Row="3" ItemsSource="{Binding SeriesList}"
+                          Style="{StaticResource VirtualizedGridItemsControl}"
                           Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
-                <ItemsControl ItemsSource="{Binding SeriesList}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Width="160" Margin="6" Background="{StaticResource CardBrush}" 
-                                    CornerRadius="10" Cursor="Hand" ClipToBounds="True"
-                                    MouseLeftButtonUp="Series_Click">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Style.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter Property="Background" Value="{StaticResource HoverBrush}"/>
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="220"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <controls:VirtualizingWrapPanel ItemWidth="172" ItemHeight="278"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="160" Height="266" Margin="6"
+                                CornerRadius="10" Cursor="Hand"
+                                MouseLeftButtonUp="Series_Click">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource HoverBrush}"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="220"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
 
-                                    <Border Background="{StaticResource SurfaceBrush}" CornerRadius="10,10,0,0" ClipToBounds="True">
-                                        <Image Source="{Binding Cover}" Stretch="UniformToFill"
+                                <Border Background="{StaticResource SurfaceBrush}" CornerRadius="10,10,0,0">
+                                    <Border.OpacityMask>
+                                        <VisualBrush>
+                                            <VisualBrush.Visual>
+                                                <Border Width="160" Height="220" CornerRadius="10,10,0,0" Background="Black"/>
+                                            </VisualBrush.Visual>
+                                        </VisualBrush>
+                                    </Border.OpacityMask>
+                                    <Grid>
+                                        <TextBlock Text="&#xE93C;" FontFamily="{StaticResource IconFont}" FontSize="32"
+                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <Image converters:ImageHelper.SourceUrl="{Binding Cover}"
+                                               converters:ImageHelper.DecodeWidth="200"
+                                               Stretch="UniformToFill"
                                                RenderOptions.BitmapScalingMode="HighQuality"/>
-                                    </Border>
+                                    </Grid>
+                                </Border>
 
-                                    <Border HorizontalAlignment="Right" VerticalAlignment="Top" 
-                                            Background="#CC000000" CornerRadius="0,10,0,8" Padding="6,3">
-                                        <TextBlock Text="{Binding Rating}" FontSize="10" FontWeight="Bold"
-                                                   Foreground="{StaticResource WarningBrush}"/>
-                                    </Border>
+                                <!-- Rating Badge -->
+                                <Border HorizontalAlignment="Right" VerticalAlignment="Top" 
+                                        Background="#CC000000" CornerRadius="0,10,0,8" Padding="6,3"
+                                        Visibility="{Binding Rating, Converter={StaticResource RatingVisibility}}">
+                                    <TextBlock Text="{Binding Rating}" FontSize="10" FontWeight="Bold"
+                                               Foreground="{StaticResource WarningBrush}"/>
+                                </Border>
 
-                                    <StackPanel Grid.Row="1" Margin="10,8,10,10">
-                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextPrimaryBrush}"
-                                                   TextTrimming="CharacterEllipsis" MaxHeight="36"
-                                                   TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+                                <!-- Favorite -->
+                                <Button HorizontalAlignment="Left" VerticalAlignment="Top" 
+                                        Style="{StaticResource IconButton}" Width="28" Height="28"
+                                        Background="#88000000"
+                                        Content="{Binding IsFavorite, Converter={StaticResource FavoriteIcon}}"
+                                        Foreground="{Binding IsFavorite, Converter={StaticResource FavoriteColor}}"
+                                        Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}" Margin="6,6,0,0"/>
+
+                                <StackPanel Grid.Row="1" Margin="10,6,10,6" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               TextTrimming="CharacterEllipsis" MaxHeight="34"
+                                               TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
             <!-- Series Detail Overlay -->
-            <Border Grid.Row="0" Grid.RowSpan="3" Background="#EE0D0D1A"
-                    Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVisibility}}">
+            <Border Grid.Row="0" Grid.RowSpan="4" Background="#EE0D0D1A"
+                    Visibility="{Binding ShowDetail, Converter={StaticResource BoolToVisibility}}"
+                    MouseLeftButtonDown="Backdrop_MouseDown">
                 <Border Background="{StaticResource SurfaceBrush}" CornerRadius="16" 
-                        MaxWidth="800" MaxHeight="600" Padding="32"
+                        MaxWidth="820" MaxHeight="600" Padding="32"
                         VerticalAlignment="Center" HorizontalAlignment="Center">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -125,19 +184,27 @@
 
                         <!-- Header -->
                         <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="{Binding SelectedSeries.Name}" Style="{StaticResource TitleText}" 
                                            FontSize="20" TextWrapping="Wrap"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                     <TextBlock Text="{Binding SelectedSeries.Rating}" 
+                                               Visibility="{Binding SelectedSeries.Rating, Converter={StaticResource RatingVisibility}}"
                                                Foreground="{StaticResource WarningBrush}" FontSize="13" Margin="0,0,16,0"/>
-                                    <TextBlock Text="{Binding SelectedSeries.Genre}" Style="{StaticResource BodyText}"/>
+                                    <TextBlock Text="{Binding SelectedSeries.Genre}" Style="{StaticResource BodyText}" TextWrapping="Wrap"/>
                                 </StackPanel>
-                                <TextBlock Text="{Binding SelectedSeries.Plot}" Style="{StaticResource BodyText}" 
-                                           TextWrapping="Wrap" MaxHeight="60" Margin="0,8,0,0"/>
+                                <ScrollViewer MaxHeight="76" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0"
+                                              Visibility="{Binding SelectedSeries.Plot, Converter={StaticResource NullToVisibility}}">
+                                    <TextBlock Text="{Binding SelectedSeries.Plot}" Style="{StaticResource BodyText}" 
+                                               TextWrapping="Wrap"/>
+                                </ScrollViewer>
                             </StackPanel>
-                            <Button Content="✕" Style="{StaticResource IconButton}" 
-                                    HorizontalAlignment="Right" VerticalAlignment="Top"
+                            <Button Grid.Column="1" Content="✕" Style="{StaticResource IconButton}" 
+                                    Margin="12,0,0,0" VerticalAlignment="Top"
                                     Command="{Binding CloseDetailCommand}"/>
                         </Grid>
 
@@ -155,7 +222,8 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Name}" FontSize="13"
-                                                   Foreground="{StaticResource TextPrimaryBrush}"/>
+                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                   TextTrimming="CharacterEllipsis"/>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
@@ -173,7 +241,8 @@
                                             </Grid.ColumnDefinitions>
                                             <StackPanel>
                                                 <TextBlock FontSize="13" FontWeight="SemiBold"
-                                                           Foreground="{StaticResource TextPrimaryBrush}">
+                                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                                           TextTrimming="CharacterEllipsis">
                                                     <Run Text="E"/><Run Text="{Binding EpisodeNum}"/>
                                                     <Run Text=" - "/>
                                                     <Run Text="{Binding Title}"/>

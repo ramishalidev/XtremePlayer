@@ -44,6 +44,9 @@ namespace XtremePlayer.ViewModels
         [ObservableProperty]
         private bool _showEpg;
 
+        [ObservableProperty]
+        private bool _isEmpty;
+
         public event Action<string, string>? PlayRequested; // streamUrl, channelName
 
         public LiveTvViewModel(XtreamApiService apiService, SettingsService settingsService, string accountId)
@@ -89,6 +92,14 @@ namespace XtremePlayer.ViewModels
         }
 
         [RelayCommand]
+        public async Task RefreshAsync()
+        {
+            _apiService.ClearCache();
+            _allChannels.Clear();
+            await LoadCategoriesAsync();
+        }
+
+        [RelayCommand]
         public async Task LoadCategoriesAsync()
         {
             SetLoading(true, "Loading categories...");
@@ -127,6 +138,7 @@ namespace XtremePlayer.ViewModels
             var cts = new CancellationTokenSource();
             _loadCts = cts;
 
+            IsEmpty = false;
             SetLoading(true, "Loading channels...");
             try
             {
@@ -161,8 +173,8 @@ namespace XtremePlayer.ViewModels
                     ch.IsFavorite = favIds.Contains(ch.StreamId);
 
                 _currentCategoryChannels = streams;
-                ApplyFilter();
                 SetLoading(false);
+                ApplyFilter();
             }
             catch (OperationCanceledException)
             {
@@ -188,6 +200,7 @@ namespace XtremePlayer.ViewModels
                 : source.Where(c => c.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
 
             Channels = new ObservableCollection<Channel>(filtered);
+            IsEmpty = !IsLoading && !HasError && Channels.Count == 0;
         }
 
         partial void OnSelectedChannelChanged(Channel? value)

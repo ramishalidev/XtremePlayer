@@ -227,6 +227,23 @@ namespace XtremePlayer
                         break;
                 }
             }
+            else if (e.Key == Key.Escape)
+            {
+                if (_viewModel.CurrentPage == "Movies" &&
+                    MoviesViewControl.DataContext is MoviesViewModel mvm &&
+                    mvm.ShowDetail)
+                {
+                    mvm.CloseDetailCommand.Execute(null);
+                    e.Handled = true;
+                }
+                else if (_viewModel.CurrentPage == "Series" &&
+                         SeriesViewControl.DataContext is SeriesViewModel svm &&
+                         svm.ShowDetail)
+                {
+                    svm.CloseDetailCommand.Execute(null);
+                    e.Handled = true;
+                }
+            }
         }
 
         private void Window_Closing(object sender, CancelEventArgs e)

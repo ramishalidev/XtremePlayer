@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Http;
 using System.Net.Security;
 using System.Text;
@@ -24,6 +25,7 @@ namespace XtremePlayer.Services
         };
 
         private readonly HttpClient _httpClient;
+        private readonly ConcurrentDictionary<string, object> _responseCache = new();
         private XtreamCredentials? _credentials;
         private bool _allowInsecureSsl;
         private bool _disposed;
@@ -49,7 +51,18 @@ namespace XtremePlayer.Services
 
         public void SetCredentials(XtreamCredentials credentials)
         {
+            if (_credentials == null ||
+                !string.Equals(_credentials.BaseUrl, credentials.BaseUrl, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(_credentials.Username, credentials.Username, StringComparison.Ordinal))
+            {
+                ClearCache();
+            }
             _credentials = credentials;
+        }
+
+        public void ClearCache()
+        {
+            _responseCache.Clear();
         }
 
         private async Task<T?> GetAsync<T>(string url, CancellationToken cancellationToken = default)
@@ -58,6 +71,16 @@ namespace XtremePlayer.Services
             response.EnsureSuccessStatusCode();
             var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             return JsonConvert.DeserializeObject<T>(json, JsonSettings);
+        }
+
+        private async Task<List<T>> GetCachedListAsync<T>(string cacheKey, string url, CancellationToken cancellationToken)
+        {
+            if (_responseCache.TryGetValue(cacheKey, out var cachedObj) && cachedObj is List<T> cached)
+                return cached;
+
+            var result = await GetAsync<List<T>>(url, cancellationToken).ConfigureAwait(false) ?? new List<T>();
+            _responseCache[cacheKey] = result;
+            return result;
         }
 
         private XtreamCredentials RequireCredentials() =>
@@ -73,7 +96,7 @@ namespace XtremePlayer.Services
         public async Task<List<Category>> GetLiveCategoriesAsync(CancellationToken cancellationToken = default)
         {
             var creds = RequireCredentials();
-            return await GetAsync<List<Category>>(creds.GetApiUrl("get_live_categories"), cancellationToken).ConfigureAwait(false) ?? new();
+            return await GetCachedListAsync<Category>("live_cats", creds.GetApiUrl("get_live_categories"), cancellationToken).ConfigureAwait(false);
         }
 
         public async Task<List<Channel>> GetLiveStreamsAsync(string? categoryId = null, CancellationToken cancellationToken = default)
@@ -82,14 +105,14 @@ namespace XtremePlayer.Services
             var url = creds.GetApiUrl("get_live_streams");
             if (!string.IsNullOrEmpty(categoryId))
                 url += $"&category_id={Uri.EscapeDataString(categoryId)}";
-            return await GetAsync<List<Channel>>(url, cancellationToken).ConfigureAwait(false) ?? new();
+            return await GetCachedListAsync<Channel>($"live_streams:{categoryId ?? "all"}", url, cancellationToken).ConfigureAwait(false);
         }
 
         // VOD / Movies
         public async Task<List<Category>> GetVodCategoriesAsync(CancellationToken cancellationToken = default)
         {
             var creds = RequireCredentials();
-            return await GetAsync<List<Category>>(creds.GetApiUrl("get_vod_categories"), cancellationToken).ConfigureAwait(false) ?? new();
+            return await GetCachedListAsync<Category>("vod_cats", creds.GetApiUrl("get_vod_categories"), cancellationToken).ConfigureAwait(false);
         }
 
         public async Task<List<VodInfo>> GetVodStreamsAsync(string? categoryId = null, CancellationToken cancellationToken = default)
@@ -98,7 +121,7 @@ namespace XtremePlayer.Services
             var url = creds.GetApiUrl("get_vod_streams");
             if (!string.IsNullOrEmpty(categoryId))
                 url += $"&category_id={Uri.EscapeDataString(categoryId)}";
-            return await GetAsync<List<VodInfo>>(url, cancellationToken).ConfigureAwait(false) ?? new();
+            return await GetCachedListAsync<VodInfo>($"vod_streams:{categoryId ?? "all"}", url, cancellationToken).ConfigureAwait(false);
         }
 
         public async Task<VodDetailInfo?> GetVodInfoAsync(int vodId, CancellationToken cancellationToken = default)
@@ -112,7 +135,7 @@ namespace XtremePlayer.Services
         public async Task<List<Category>> GetSeriesCategoriesAsync(CancellationToken cancellationToken = default)
         {
             var creds = RequireCredentials();
-            return await GetAsync<List<Category>>(creds.GetApiUrl("get_series_categories"), cancellationToken).ConfigureAwait(false) ?? new();
+            return await GetCachedListAsync<Category>("series_cats", creds.GetApiUrl("get_series_categories"), cancellationToken).ConfigureAwait(false);
         }
 
         public async Task<List<SeriesInfo>> GetSeriesAsync(string? categoryId = null, CancellationToken cancellationToken = default)
@@ -121,7 +144,7 @@ namespace XtremePlayer.Services
             var url = creds.GetApiUrl("get_series");
             if (!string.IsNullOrEmpty(categoryId))
                 url += $"&category_id={Uri.EscapeDataString(categoryId)}";
-            return await GetAsync<List<SeriesInfo>>(url, cancellationToken).ConfigureAwait(false) ?? new();
+            return await GetCachedListAsync<SeriesInfo>($"series_streams:{categoryId ?? "all"}", url, cancellationToken).ConfigureAwait(false);
         }
 
         public async Task<SeriesDetailInfo?> GetSeriesInfoAsync(int seriesId, CancellationToken cancellationToken = default)

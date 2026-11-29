@@ -31,21 +31,21 @@
         </Border>
 
         <!-- Login Card -->
-        <Border Grid.Column="1" Background="{StaticResource SurfaceBrush}" CornerRadius="16" 
-                Padding="40" VerticalAlignment="Center" Margin="0,40">
-            <Grid>
-                <!-- Loading overlay -->
-                <Border Background="#CC0D0D1A" CornerRadius="16" 
-                        Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}"
-                        Panel.ZIndex="10">
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <ProgressBar IsIndeterminate="True" Width="40" Height="40" 
-                                     Foreground="{StaticResource PrimaryBrush}" 
-                                     Style="{StaticResource LoadingSpinner}"/>
-                        <TextBlock Text="{Binding LoadingMessage}" Style="{StaticResource BodyText}" 
-                                   HorizontalAlignment="Center" Margin="0,12,0,0"/>
-                    </StackPanel>
-                </Border>
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      VerticalAlignment="Center">
+            <Border Background="{StaticResource SurfaceBrush}" CornerRadius="16" 
+                    Padding="36" Margin="0,24">
+                <Grid>
+                    <!-- Loading overlay -->
+                    <Border Background="#CC0D0D1A" CornerRadius="16" 
+                            Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}"
+                            Panel.ZIndex="10">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <ProgressBar Style="{StaticResource LoadingSpinner}"/>
+                            <TextBlock Text="{Binding LoadingMessage}" Style="{StaticResource BodyText}" 
+                                       HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Border>
 
                 <StackPanel>
                     <!-- Header -->
@@ -141,23 +141,22 @@
                     </StackPanel>
                 </StackPanel>
             </Grid>
-        </Border>
+            </Border>
+        </ScrollViewer>
 
         <!-- Right info area -->
-        <Border Grid.Column="2" Margin="40">
-            <StackPanel VerticalAlignment="Center" Opacity="0.6">
+        <Border Grid.Column="2" Margin="24">
+            <StackPanel VerticalAlignment="Center" Opacity="0.7">
                 <TextBlock Text="✓ Live TV Channels" Foreground="{StaticResource TextSecondaryBrush}" 
-                           FontSize="14" Margin="0,8"/>
+                           FontSize="14" Margin="0,8" TextWrapping="Wrap"/>
                 <TextBlock Text="✓ Movies &amp; VOD" Foreground="{StaticResource TextSecondaryBrush}" 
-                           FontSize="14" Margin="0,8"/>
+                           FontSize="14" Margin="0,8" TextWrapping="Wrap"/>
                 <TextBlock Text="✓ TV Series" Foreground="{StaticResource TextSecondaryBrush}" 
-                           FontSize="14" Margin="0,8"/>
+                           FontSize="14" Margin="0,8" TextWrapping="Wrap"/>
                 <TextBlock Text="✓ Electronic Program Guide" Foreground="{StaticResource TextSecondaryBrush}" 
-                           FontSize="14" Margin="0,8"/>
-                <TextBlock Text="✓ Catchup &amp; Timeshift" Foreground="{StaticResource TextSecondaryBrush}" 
-                           FontSize="14" Margin="0,8"/>
+                           FontSize="14" Margin="0,8" TextWrapping="Wrap"/>
                 <TextBlock Text="✓ Favorites &amp; Search" Foreground="{StaticResource TextSecondaryBrush}" 
-                           FontSize="14" Margin="0,8"/>
+                           FontSize="14" Margin="0,8" TextWrapping="Wrap"/>
             </StackPanel>
         </Border>
     </Grid>

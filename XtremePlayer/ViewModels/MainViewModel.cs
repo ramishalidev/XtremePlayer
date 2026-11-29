@@ -41,6 +41,7 @@ namespace XtremePlayer.ViewModels
             _apiService = new XtreamApiService();
             _settingsService = new SettingsService();
             _apiService.SetAllowInsecureSsl(_settingsService.Settings.AllowInsecureSsl);
+            Converters.ImageHelper.AllowInsecureSsl = _settingsService.Settings.AllowInsecureSsl;
         }
 
         public void Initialize()
@@ -150,6 +151,7 @@ namespace XtremePlayer.ViewModels
         public void ApplySettings()
         {
             _apiService.SetAllowInsecureSsl(_settingsService.Settings.AllowInsecureSsl);
+            Converters.ImageHelper.AllowInsecureSsl = _settingsService.Settings.AllowInsecureSsl;
             if (_playerViewModel != null)
             {
                 _playerViewModel.Volume = _settingsService.Settings.Volume;

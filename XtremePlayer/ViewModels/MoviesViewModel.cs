@@ -37,6 +37,9 @@ namespace XtremePlayer.ViewModels
         [ObservableProperty]
         private bool _showDetail;
 
+        [ObservableProperty]
+        private bool _isEmpty;
+
         public event Action<string, string>? PlayRequested;
 
         public MoviesViewModel(XtreamApiService apiService, SettingsService settingsService, string accountId)
@@ -56,6 +59,14 @@ namespace XtremePlayer.ViewModels
 
             if (SelectedCategory?.CategoryId == "favorites")
                 _ = LoadMoviesAsync("favorites");
+        }
+
+        [RelayCommand]
+        public async Task RefreshAsync()
+        {
+            _apiService.ClearCache();
+            _allMovies.Clear();
+            await LoadCategoriesAsync();
         }
 
         [RelayCommand]
@@ -96,6 +107,7 @@ namespace XtremePlayer.ViewModels
             var cts = new CancellationTokenSource();
             _loadCts = cts;
 
+            IsEmpty = false;
             SetLoading(true, "Loading movies...");
             try
             {
@@ -130,8 +142,8 @@ namespace XtremePlayer.ViewModels
                     m.IsFavorite = favIds.Contains(m.StreamId);
 
                 _currentCategoryMovies = streams;
-                ApplyFilter();
                 SetLoading(false);
+                ApplyFilter();
             }
             catch (OperationCanceledException)
             {
@@ -157,6 +169,7 @@ namespace XtremePlayer.ViewModels
                 : source.Where(m => m.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
 
             Movies = new ObservableCollection<VodInfo>(filtered);
+            IsEmpty = !IsLoading && !HasError && Movies.Count == 0;
         }
 
         [RelayCommand]

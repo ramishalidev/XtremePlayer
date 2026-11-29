@@ -57,16 +57,20 @@ namespace XtremePlayer.Converters
     {
         public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value is string url && !string.IsNullOrEmpty(url))
+            if (value is string url &&
+                !string.IsNullOrWhiteSpace(url) &&
+                Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
             {
                 try
                 {
                     var bitmap = new BitmapImage();
                     bitmap.BeginInit();
-                    bitmap.UriSource = new Uri(url, UriKind.Absolute);
+                    bitmap.UriSource = uri;
                     bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                    bitmap.DecodePixelWidth = parameter is string pw ? int.Parse(pw) : 200;
+                    bitmap.DecodePixelWidth = parameter is string pw && int.TryParse(pw, out var w) ? w : 200;
                     bitmap.EndInit();
+                    if (bitmap.CanFreeze) bitmap.Freeze();
                     return bitmap;
                 }
                 catch
@@ -148,6 +152,57 @@ namespace XtremePlayer.Converters
                     : $"{ts.Minutes:D2}:{ts.Seconds:D2}";
             }
             return "00:00";
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
+        }
+    }
+
+    public class StatusToBrushConverter : IValueConverter
+    {
+        private static readonly SolidColorBrush ActiveBrush = CreateFrozenBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
+        private static readonly SolidColorBrush ErrorStatusBrush = CreateFrozenBrush(Color.FromRgb(0xF4, 0x43, 0x36));
+        private static readonly SolidColorBrush WarningStatusBrush = CreateFrozenBrush(Color.FromRgb(0xFF, 0xC1, 0x07));
+
+        private static SolidColorBrush CreateFrozenBrush(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
+        }
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            var status = (value as string)?.Trim();
+            if (string.IsNullOrEmpty(status)) return WarningStatusBrush;
+
+            if (status.Equals("Active", StringComparison.OrdinalIgnoreCase))
+                return ActiveBrush;
+
+            if (status.Equals("Expired", StringComparison.OrdinalIgnoreCase) ||
+                status.Equals("Banned", StringComparison.OrdinalIgnoreCase) ||
+                status.Equals("Disabled", StringComparison.OrdinalIgnoreCase))
+                return ErrorStatusBrush;
+
+            return WarningStatusBrush;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
+        }
+    }
+
+    public class RatingVisibilityConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            var str = (value as string)?.Trim();
+            if (string.IsNullOrEmpty(str) || str == "0" || str == "0.0" || str == "N/A")
+                return Visibility.Collapsed;
+            return Visibility.Visible;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

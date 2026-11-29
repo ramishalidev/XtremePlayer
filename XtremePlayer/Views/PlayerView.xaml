@@ -93,7 +93,9 @@
                                Foreground="White" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"/>
                     <Slider Grid.Column="1" Minimum="0" Maximum="100" 
                             Value="{Binding Position}" Style="{StaticResource ModernSlider}"
-                            PreviewMouseLeftButtonUp="ProgressSlider_MouseUp" x:Name="ProgressSlider"/>
+                            PreviewMouseLeftButtonDown="ProgressSlider_MouseDown"
+                            PreviewMouseLeftButtonUp="ProgressSlider_MouseUp"
+                            LostMouseCapture="ProgressSlider_LostMouseCapture" x:Name="ProgressSlider"/>
                     <TextBlock Grid.Column="2" Text="{Binding TotalTime, Converter={StaticResource TimeSpanFormat}}" 
                                Foreground="White" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"/>
                 </Grid>

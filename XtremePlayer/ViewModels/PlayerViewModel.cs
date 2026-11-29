@@ -52,6 +52,8 @@ namespace XtremePlayer.ViewModels
         [ObservableProperty]
         private bool _isLiveStream;
 
+        public bool IsSeeking { get; set; }
+
         public MediaPlayer? MediaPlayer => _mediaPlayer;
         public LibVLC? LibVLC => _libVlc;
 
@@ -147,7 +149,8 @@ namespace XtremePlayer.ViewModels
             if (_mediaPlayer.Length > 0)
             {
                 IsLiveStream = false;
-                Position = _mediaPlayer.Position * 100;
+                if (!IsSeeking)
+                    Position = _mediaPlayer.Position * 100;
                 CurrentTime = TimeSpan.FromMilliseconds(_mediaPlayer.Time);
                 TotalTime = TimeSpan.FromMilliseconds(_mediaPlayer.Length);
             }
