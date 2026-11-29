@@ -8,7 +8,7 @@
 
     <Grid Background="{StaticResource BackgroundBrush}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="32,24" MaxWidth="600">
+            <StackPanel Margin="32,24" MaxWidth="720">
                 <TextBlock Text="Settings" Style="{StaticResource TitleText}" Margin="0,0,0,24"/>
 
                 <!-- Account Section -->
@@ -151,7 +151,8 @@
                                 <TextBlock Text="Offset program guide times (e.g. -2, 0, +3)" Style="{StaticResource CaptionText}"/>
                             </StackPanel>
                             <TextBox Grid.Column="1" Text="{Binding EpgTimeshiftHours, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{StaticResource ModernTextBox}" HorizontalContentAlignment="Center"/>
+                                     Style="{StaticResource ModernTextBox}" HorizontalContentAlignment="Center"
+                                     VerticalAlignment="Center" Padding="10,7"/>
                         </Grid>
                     </StackPanel>
                 </Border>

@@ -1,7 +1,9 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using XtremePlayer.Models;
 using XtremePlayer.ViewModels;
 
@@ -11,11 +13,63 @@ namespace XtremePlayer
     {
         private MainViewModel _viewModel = null!;
         private bool _isInitialized;
+        private bool _isFullScreen;
+        private WindowState _restoreWindowState = WindowState.Normal;
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
         public MainWindow()
         {
             InitializeComponent();
         }
+
+        private void Window_SourceInitialized(object? sender, EventArgs e)
+        {
+            try
+            {
+                var hwnd = new WindowInteropHelper(this).Handle;
+                int darkMode = 1;
+                if (DwmSetWindowAttribute(hwnd, 20, ref darkMode, sizeof(int)) != 0)
+                {
+                    DwmSetWindowAttribute(hwnd, 19, ref darkMode, sizeof(int));
+                }
+            }
+            catch
+            {
+                // Ignore on unsupported Windows versions
+            }
+        }
+
+        private void Window_StateChanged(object? sender, EventArgs e)
+        {
+            UpdateWindowChromeLayout();
+        }
+
+        private void UpdateWindowChromeLayout()
+        {
+            if (WindowState == WindowState.Maximized)
+            {
+                MaxRestoreButton.Content = "\uE923";
+                MaxRestoreButton.ToolTip = "Restore";
+                RootBorder.Padding = _isFullScreen ? new Thickness(0) : new Thickness(7);
+            }
+            else
+            {
+                MaxRestoreButton.Content = "\uE922";
+                MaxRestoreButton.ToolTip = "Maximize";
+                RootBorder.Padding = new Thickness(0);
+            }
+        }
+
+        private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+        private void MaxRestore_Click(object sender, RoutedEventArgs e)
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        }
+
+        private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
@@ -38,16 +92,25 @@ namespace XtremePlayer
             // Setup Fullscreen
             _viewModel.FullScreenChanged += isFullScreen =>
             {
+                _isFullScreen = isFullScreen;
                 if (isFullScreen)
                 {
+                    _restoreWindowState = WindowState == WindowState.Minimized ? WindowState.Normal : WindowState;
+                    TitleBar.Visibility = Visibility.Collapsed;
+                    AppWindowChrome.CaptionHeight = 0;
+                    AppWindowChrome.ResizeBorderThickness = new Thickness(0);
                     WindowStyle = WindowStyle.None;
                     WindowState = WindowState.Maximized;
                 }
                 else
                 {
+                    TitleBar.Visibility = Visibility.Visible;
+                    AppWindowChrome.CaptionHeight = 38;
+                    AppWindowChrome.ResizeBorderThickness = new Thickness(6);
                     WindowStyle = WindowStyle.SingleBorderWindow;
-                    WindowState = WindowState.Normal;
+                    WindowState = _restoreWindowState;
                 }
+                UpdateWindowChromeLayout();
             };
 
             // Setup child ViewModels for both manual and auto-login

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using XtremePlayer.Models;
@@ -13,6 +14,9 @@ namespace XtremePlayer.ViewModels
         private readonly Action<UserAccount> _onLoginSuccess;
 
         [ObservableProperty]
+        private bool _isM3uMode;
+
+        [ObservableProperty]
         private string _playlistName = string.Empty;
 
         [ObservableProperty]
@@ -23,6 +27,9 @@ namespace XtremePlayer.ViewModels
 
         [ObservableProperty]
         private string _password = string.Empty;
+
+        [ObservableProperty]
+        private string _m3uSource = string.Empty;
 
         [ObservableProperty]
         private ObservableCollection<UserAccount> _savedAccounts = new();
@@ -59,6 +66,12 @@ namespace XtremePlayer.ViewModels
         [RelayCommand]
         private async Task LoginAsync()
         {
+            if (IsM3uMode)
+            {
+                await LoginM3uAsync();
+                return;
+            }
+
             if (string.IsNullOrWhiteSpace(ServerUrl) || string.IsNullOrWhiteSpace(Username))
             {
                 SetError("Please fill in all required fields.");
@@ -87,6 +100,7 @@ namespace XtremePlayer.ViewModels
                     var account = new UserAccount
                     {
                         Name = displayName,
+                        PlaylistType = "Xtream",
                         Credentials = credentials,
                         UserInfo = authResponse.UserInfo,
                         ServerInfo = authResponse.ServerInfo,
@@ -95,7 +109,8 @@ namespace XtremePlayer.ViewModels
 
                     // Check if account already exists (match normalized BaseUrl + Username)
                     var existing = _settingsService.Settings.Accounts
-                        .Find(a => string.Equals(a.Credentials.BaseUrl, credentials.BaseUrl, StringComparison.OrdinalIgnoreCase) &&
+                        .Find(a => !a.IsM3u &&
+                                   string.Equals(a.Credentials.BaseUrl, credentials.BaseUrl, StringComparison.OrdinalIgnoreCase) &&
                                    string.Equals(a.Credentials.Username, credentials.Username, StringComparison.Ordinal));
 
                     if (existing != null)
@@ -130,18 +145,83 @@ namespace XtremePlayer.ViewModels
             }
         }
 
-        [RelayCommand]
-        private async Task LoginWithSavedAccountAsync()
+        private async Task LoginM3uAsync()
         {
-            if (SelectedAccount == null) return;
+            if (string.IsNullOrWhiteSpace(M3uSource))
+            {
+                SetError("Please enter an M3U/M3U8 URL or select a playlist file.");
+                return;
+            }
 
-            SetLoading(true, "Connecting...");
+            var source = M3uSource.Trim();
+            SetLoading(true, "Loading M3U/M3U8 playlist...");
 
             try
             {
                 _settingsService.Settings.AllowInsecureSsl = AllowInsecureSsl;
                 _apiService.SetAllowInsecureSsl(AllowInsecureSsl);
-                _apiService.SetCredentials(SelectedAccount.Credentials);
+                _apiService.SetM3uSource(source);
+                var authResponse = await _apiService.AuthenticateAsync();
+
+                var fallbackName = File.Exists(source)
+                    ? Path.GetFileNameWithoutExtension(source)
+                    : Uri.TryCreate(source, UriKind.Absolute, out var uri) ? uri.Host : "M3U Playlist";
+                var displayName = string.IsNullOrWhiteSpace(PlaylistName) ? fallbackName : PlaylistName.Trim();
+
+                var existing = _settingsService.Settings.Accounts
+                    .Find(a => a.IsM3u && string.Equals(a.M3uSource, source, StringComparison.OrdinalIgnoreCase));
+
+                UserAccount account;
+                if (existing != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(PlaylistName))
+                        existing.Name = displayName;
+                    existing.UserInfo = authResponse?.UserInfo;
+                    existing.ServerInfo = authResponse?.ServerInfo;
+                    existing.LastLoginAt = DateTime.Now;
+                    _settingsService.Save();
+                    account = existing;
+                }
+                else
+                {
+                    account = new UserAccount
+                    {
+                        Name = displayName,
+                        PlaylistType = "M3U",
+                        M3uSource = source,
+                        UserInfo = authResponse?.UserInfo,
+                        ServerInfo = authResponse?.ServerInfo,
+                        LastLoginAt = DateTime.Now
+                    };
+                    _settingsService.AddAccount(account);
+                }
+
+                _settingsService.SelectAccount(account.Id);
+                SetLoading(false);
+                _onLoginSuccess(account);
+            }
+            catch (Exception ex)
+            {
+                SetError($"Playlist error: {ex.Message}");
+            }
+        }
+
+        [RelayCommand]
+        private async Task LoginWithSavedAccountAsync()
+        {
+            if (SelectedAccount == null) return;
+
+            SetLoading(true, SelectedAccount.IsM3u ? "Loading playlist..." : "Connecting...");
+
+            try
+            {
+                _settingsService.Settings.AllowInsecureSsl = AllowInsecureSsl;
+                _apiService.SetAllowInsecureSsl(AllowInsecureSsl);
+                if (SelectedAccount.IsM3u)
+                    _apiService.SetM3uSource(SelectedAccount.M3uSource);
+                else
+                    _apiService.SetCredentials(SelectedAccount.Credentials);
+
                 var authResponse = await _apiService.AuthenticateAsync();
 
                 if (authResponse?.UserInfo?.Auth == 1)

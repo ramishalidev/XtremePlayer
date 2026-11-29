@@ -6,11 +6,21 @@ namespace XtremePlayer.Models
     {
         public string Id { get; set; } = Guid.NewGuid().ToString();
         public string Name { get; set; } = string.Empty;
+        public string PlaylistType { get; set; } = "Xtream"; // "Xtream" or "M3U"
+        public string M3uSource { get; set; } = string.Empty;
         public XtreamCredentials Credentials { get; set; } = new();
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public DateTime? LastLoginAt { get; set; }
         public UserInfo? UserInfo { get; set; }
         public ServerInfo? ServerInfo { get; set; }
+
+        [JsonIgnore]
+        public bool IsM3u => string.Equals(PlaylistType, "M3U", StringComparison.OrdinalIgnoreCase);
+
+        [JsonIgnore]
+        public string DisplaySubtitle => IsM3u
+            ? $"M3U/M3U8 · {UserInfo?.Status ?? "Ready"}"
+            : $"{Credentials.Username} · {UserInfo?.Status ?? "Saved"}";
     }
 
     public class AppSettings
