@@ -16,8 +16,7 @@
 
         <!-- Categories -->
         <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0"
-                CornerRadius="0,12,12,0">
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -27,15 +26,8 @@
                 <ListBox Grid.Row="1" ItemsSource="{Binding Categories}" 
                          SelectedItem="{Binding SelectedCategory}"
                          Style="{StaticResource ModernListBox}"
-                         ItemContainerStyle="{StaticResource ModernListBoxItem}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding CategoryName}" FontSize="13"
-                                       Foreground="{StaticResource TextPrimaryBrush}"
-                                       TextTrimming="CharacterEllipsis"/>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                         ItemContainerStyle="{StaticResource ModernListBoxItem}"
+                         ItemTemplate="{StaticResource CategoryItemTemplate}"/>
             </Grid>
         </Border>
 
@@ -55,9 +47,19 @@
                         ToolTip="Refresh series" Command="{Binding RefreshCommand}"/>
             </Grid>
 
-            <TextBox Grid.Row="1" Style="{StaticResource ModernTextBox}" 
-                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}"
-                     Tag="Search TV series..." Margin="0,0,0,12"/>
+            <Grid Grid.Row="1" Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="170"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="SearchBox" Grid.Column="0" Style="{StaticResource SearchTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}"
+                         Tag="Search TV series... (Ctrl+F)" Padding="12,8" Margin="0,0,10,0"/>
+                <ComboBox Grid.Column="1" Style="{StaticResource ModernComboBox}"
+                          ItemsSource="{Binding SortOptions}"
+                          SelectedItem="{Binding SelectedSort}"
+                          ToolTip="Sort TV series"/>
+            </Grid>
 
             <!-- Error Banner -->
             <Border Grid.Row="2" Background="{StaticResource ErrorTintBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,12"
@@ -74,13 +76,15 @@
                 </Grid>
             </Border>
 
-            <!-- Loading -->
-            <StackPanel Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center"
-                        Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}">
-                <ProgressBar Style="{StaticResource LoadingSpinner}"/>
-                <TextBlock Text="{Binding LoadingMessage}" Style="{StaticResource BodyText}" 
-                           HorizontalAlignment="Center" Margin="0,12,0,0"/>
-            </StackPanel>
+            <!-- Loading Skeleton -->
+            <Grid Grid.Row="3" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}">
+                <Control Style="{StaticResource PosterSkeletonView}"/>
+                <Border Background="#CC0F131C" CornerRadius="10" Padding="14,8"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <TextBlock Text="{Binding LoadingMessage}" Style="{StaticResource BodyText}" FontWeight="SemiBold"/>
+                </Border>
+            </Grid>
 
             <!-- Empty State -->
             <StackPanel Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center"
@@ -99,14 +103,18 @@
                           Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <controls:VirtualizingWrapPanel ItemWidth="172" ItemHeight="278"/>
+                        <controls:VirtualizingWrapPanel MinItemWidth="162" MaxItemWidth="212" StretchItems="True" ItemHeight="278"/>
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Width="160" Height="266" Margin="6"
+                        <Border x:Name="CardRoot" Height="266" Margin="6"
                                 BorderThickness="1" CornerRadius="10" Cursor="Hand"
+                                RenderTransformOrigin="0.5,0.5"
                                 MouseLeftButtonUp="Series_Click">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1"/>
+                            </Border.RenderTransform>
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="Background" Value="{StaticResource CardBrush}"/>
@@ -119,28 +127,71 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
+                            <Border.Triggers>
+                                <EventTrigger RoutedEvent="MouseEnter">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" To="1.03" Duration="0:0:0.12"/>
+                                            <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" To="1.03" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                                <EventTrigger RoutedEvent="MouseLeave">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" To="1.0" Duration="0:0:0.12"/>
+                                            <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" To="1.0" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Border.Triggers>
                             <Grid>
                                 <Grid.RowDefinitions>
-                                    <RowDefinition Height="220"/>
+                                    <RowDefinition Height="216"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
 
-                                <Border Background="{StaticResource SurfaceBrush}" CornerRadius="10,10,0,0">
-                                    <Border.OpacityMask>
-                                        <VisualBrush>
-                                            <VisualBrush.Visual>
-                                                <Border Width="160" Height="220" CornerRadius="10,10,0,0" Background="Black"/>
-                                            </VisualBrush.Visual>
-                                        </VisualBrush>
-                                    </Border.OpacityMask>
+                                <Border CornerRadius="10,10,0,0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#1E2538" Offset="0"/>
+                                            <GradientStop Color="#141925" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Border.Clip>
+                                        <MultiBinding Converter="{StaticResource RoundedClip}" ConverterParameter="10,10,0,0">
+                                            <Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}"/>
+                                            <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}"/>
+                                        </MultiBinding>
+                                    </Border.Clip>
                                     <Grid>
-                                        <TextBlock Text="&#xE93C;" FontFamily="{StaticResource IconFont}" FontSize="32"
-                                                   Foreground="{StaticResource TextMutedBrush}"
+                                        <TextBlock Text="{Binding Initials}" FontSize="28" FontWeight="Bold"
+                                                   Foreground="#3B4766"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         <Image converters:ImageHelper.SourceUrl="{Binding Cover}"
                                                converters:ImageHelper.DecodeWidth="200"
                                                Stretch="UniformToFill"
                                                RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                                        <!-- Hover Scrim + View Episodes Badge -->
+                                        <Grid Background="#880B0E14">
+                                            <Grid.Style>
+                                                <Style TargetType="Grid">
+                                                    <Setter Property="Opacity" Value="0"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsMouseOver, ElementName=CardRoot}" Value="True">
+                                                            <Setter Property="Opacity" Value="1"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Grid.Style>
+                                            <Border Background="{StaticResource PrimaryBrush}" CornerRadius="22"
+                                                    Width="44" Height="44"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock Text="▶" Foreground="White" FontSize="15"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="3,0,0,0"/>
+                                            </Border>
+                                        </Grid>
                                     </Grid>
                                 </Border>
 
@@ -152,20 +203,36 @@
                                                Foreground="{StaticResource WarningBrush}"/>
                                 </Border>
 
-                                <!-- Favorite -->
-                                <Button HorizontalAlignment="Left" VerticalAlignment="Top" 
-                                        Style="{StaticResource IconButton}" Width="28" Height="28"
-                                        Background="#88000000"
+                                <!-- Favorite (visible on hover or when favorited) -->
+                                <Button HorizontalAlignment="Left" VerticalAlignment="Top"
+                                        Width="28" Height="28" Background="#AA000000"
                                         Content="{Binding IsFavorite, Converter={StaticResource FavoriteIcon}}"
                                         Foreground="{Binding IsFavorite, Converter={StaticResource FavoriteColor}}"
                                         Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                        CommandParameter="{Binding}" Margin="6,6,0,0"/>
+                                        CommandParameter="{Binding}" Margin="6,6,0,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsMouseOver, ElementName=CardRoot}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
 
                                 <StackPanel Grid.Row="1" Margin="10,6,10,6" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
                                                Foreground="{StaticResource TextPrimaryBrush}"
-                                               TextTrimming="CharacterEllipsis" MaxHeight="34"
-                                               TextWrapping="Wrap"/>
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding MetaLine}" FontSize="11"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                                               Visibility="{Binding MetaLine, Converter={StaticResource NullToVisibility}}"/>
                                 </StackPanel>
                             </Grid>
                         </Border>

@@ -111,5 +111,51 @@ namespace XtremePlayer.Tests
             Assert.Equal("legacyPlain", DpapiHelper.Unprotect("legacyPlain"));
             Assert.Equal(string.Empty, DpapiHelper.Protect(string.Empty));
         }
+
+        [Fact]
+        public void MediaSortHelper_ExtractsYearRatingAndSubtitle()
+        {
+            Assert.Equal(2026, MediaSortHelper.ExtractYear("Delhi 2021 (2026)"));
+            Assert.Equal(2024, MediaSortHelper.ExtractYear("Some Show", "2024-05-12"));
+            Assert.Equal(4.2, MediaSortHelper.ExtractRating(0, "8.4"));
+            Assert.Equal("2025  ·  ★ 7.9", MediaSortHelper.BuildMetadataSubtitle("Film (2025)", null, "7.9"));
+            Assert.Equal("2025", MediaSortHelper.BuildMetadataSubtitle("Film (2025)", null, "0"));
+        }
+
+        [Fact]
+        public void Category_NormalizeAndPopulateCounts_TrimsAndCounts()
+        {
+            var cats = new List<Category>
+            {
+                new() { CategoryId = "", CategoryName = "All Channels" },
+                new() { CategoryId = "favorites", CategoryName = "Favorites" },
+                new() { CategoryId = "10", CategoryName = "  ISLAMIC  " },
+                new() { CategoryId = "20", CategoryName = "CRICKET" }
+            };
+            var channels = new List<Channel>
+            {
+                new() { StreamId = 1, CategoryId = "10" },
+                new() { StreamId = 2, CategoryId = "10" },
+                new() { StreamId = 3, CategoryId = "20" }
+            };
+
+            Category.NormalizeAndPopulateCounts(cats, channels, c => c.CategoryId, favoritesCount: 2);
+
+            Assert.Equal(3, cats[0].StreamCount);
+            Assert.Equal(2, cats[1].StreamCount);
+            Assert.Equal("ISLAMIC", cats[2].CategoryName);
+            Assert.Equal(2, cats[2].StreamCount);
+            Assert.Equal(1, cats[3].StreamCount);
+        }
+
+        [Fact]
+        public void RoundedClipConverter_ReturnsFrozenGeometry()
+        {
+            var converter = new RoundedClipConverter();
+            var geom = Assert.IsAssignableFrom<Geometry>(
+                converter.Convert(new object[] { 180.0, 220.0 }, typeof(Geometry), "10,10,0,0", CultureInfo.InvariantCulture));
+            Assert.True(geom.IsFrozen);
+            Assert.Null(converter.Convert(new object[] { 0.0, 220.0 }, typeof(Geometry), "10", CultureInfo.InvariantCulture));
+        }
     }
 }

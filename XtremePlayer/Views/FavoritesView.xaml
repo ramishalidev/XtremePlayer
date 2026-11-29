@@ -1,0 +1,181 @@
+<UserControl x:Class="XtremePlayer.Views.FavoritesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:converters="clr-namespace:XtremePlayer.Converters"
+             xmlns:controls="clr-namespace:XtremePlayer.Controls"
+             mc:Ignorable="d"
+             d:DesignHeight="700" d:DesignWidth="960">
+
+    <Grid Background="{StaticResource BackgroundBrush}" Margin="28,20,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="Favorites" Style="{StaticResource TitleText}" VerticalAlignment="Center"/>
+        </Grid>
+
+        <!-- Filter Tabs -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,14">
+            <StackPanel.Resources>
+                <Style x:Key="FavTabStyle" TargetType="RadioButton">
+                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                    <Setter Property="FontSize" Value="13"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                    <Setter Property="Margin" Value="0,0,8,0"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Border x:Name="bg" Background="{StaticResource CardBrush}"
+                                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="16,8" Cursor="Hand">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="bg" Property="Background" Value="{StaticResource HoverBrush}"/>
+                                    </Trigger>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="bg" Property="Background" Value="{StaticResource PrimaryBrush}"/>
+                                        <Setter TargetName="bg" Property="BorderBrush" Value="{StaticResource PrimaryLightBrush}"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </StackPanel.Resources>
+
+            <RadioButton x:Name="TabChannels" GroupName="FavTabs" Style="{StaticResource FavTabStyle}"
+                         IsChecked="{Binding IsChannelsTab, Mode=OneWay}"
+                         Command="{Binding SelectTabCommand}" CommandParameter="live"
+                         Content="{Binding ChannelsTabLabel}"/>
+
+            <RadioButton x:Name="TabMovies" GroupName="FavTabs" Style="{StaticResource FavTabStyle}"
+                         IsChecked="{Binding IsMoviesTab, Mode=OneWay}"
+                         Command="{Binding SelectTabCommand}" CommandParameter="vod"
+                         Content="{Binding MoviesTabLabel}"/>
+
+            <RadioButton x:Name="TabSeries" GroupName="FavTabs" Style="{StaticResource FavTabStyle}"
+                         Margin="0"
+                         IsChecked="{Binding IsSeriesTab, Mode=OneWay}"
+                         Command="{Binding SelectTabCommand}" CommandParameter="series"
+                         Content="{Binding SeriesTabLabel}"/>
+        </StackPanel>
+
+        <!-- Search Bar -->
+        <TextBox x:Name="SearchBox" Grid.Row="2" Tag="Search favorites... (Ctrl+F)" Margin="0,0,0,16"
+                 Style="{StaticResource SearchTextBox}"
+                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+
+        <!-- Empty State -->
+        <StackPanel Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="&#xE734;" FontFamily="{StaticResource IconFont}" FontSize="40"
+                       Foreground="{StaticResource WarningBrush}" Opacity="0.7" HorizontalAlignment="Center"/>
+            <TextBlock Text="{Binding EmptyTitle}" Style="{StaticResource SubTitleText}"
+                       HorizontalAlignment="Center" Margin="0,12,0,4"/>
+            <TextBlock Text="{Binding EmptySubtitle}" Style="{StaticResource CaptionText}"
+                       HorizontalAlignment="Center" Margin="0,0,0,16"/>
+            <Button Content="{Binding EmptyActionLabel}" Style="{StaticResource PrimaryButton}"
+                    Padding="18,9" HorizontalAlignment="Center"
+                    Command="{Binding GoToBrowseCommand}"/>
+        </StackPanel>
+
+        <!-- Virtualized Favorites Grid -->
+        <ItemsControl Grid.Row="3" ItemsSource="{Binding FilteredItems}"
+                      Style="{StaticResource VirtualizedGridItemsControl}"
+                      Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <controls:VirtualizingWrapPanel MinItemWidth="168" MaxItemWidth="220" StretchItems="True" ItemHeight="258"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Height="246" Margin="6" BorderThickness="1" CornerRadius="10" Cursor="Hand"
+                            MouseLeftButtonUp="FavoriteCard_Click">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource HoverBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="198"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <Border Background="{StaticResource SurfaceBrush}" CornerRadius="10,10,0,0">
+                                <Border.Clip>
+                                    <MultiBinding Converter="{StaticResource RoundedClip}" ConverterParameter="10,10,0,0">
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}"/>
+                                        <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}"/>
+                                    </MultiBinding>
+                                </Border.Clip>
+                                <Grid>
+                                    <TextBlock Text="&#xE734;" FontFamily="{StaticResource IconFont}" FontSize="28"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Image converters:ImageHelper.SourceUrl="{Binding StreamIcon}"
+                                           converters:ImageHelper.DecodeWidth="200"
+                                           Stretch="UniformToFill"
+                                           RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                                    <!-- Remove Favorite Button -->
+                                    <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6"
+                                            Width="28" Height="28" Padding="0"
+                                            ToolTip="Remove from Favorites"
+                                            Command="{Binding DataContext.RemoveFavoriteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
+                                            Click="StopCardBubble_Click"
+                                            Content="&#xE735;" FontFamily="{StaticResource IconFont}"
+                                            Foreground="{StaticResource WarningBrush}" FontSize="13">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Setter Property="Background" Value="#CC0B0E14"/>
+                                                <Setter Property="BorderThickness" Value="0"/>
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border Background="{TemplateBinding Background}" CornerRadius="14">
+                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            </Border>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Grid.Row="1" Text="{Binding Name}" Margin="10,8"
+                                       FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
+</UserControl>

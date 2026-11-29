@@ -28,6 +28,7 @@ namespace XtremePlayer.Models
         public string SelectedAccountId { get; set; } = string.Empty;
         public List<UserAccount> Accounts { get; set; } = new();
         public List<FavoriteItem> Favorites { get; set; } = new();
+        public List<WatchHistoryItem> WatchHistory { get; set; } = new();
         public string DefaultVideoFormat { get; set; } = "ts";
         public bool AutoPlayNext { get; set; } = true;
         public double Volume { get; set; } = 80;
@@ -37,6 +38,7 @@ namespace XtremePlayer.Models
         public string EpgTimeshiftHours { get; set; } = "0";
         public bool ShowEpg { get; set; } = true;
         public bool AllowInsecureSsl { get; set; } = false;
+        public bool SidebarCollapsed { get; set; } = false;
     }
 
     public class FavoriteItem
@@ -46,6 +48,21 @@ namespace XtremePlayer.Models
         public string Name { get; set; } = string.Empty;
         public string StreamIcon { get; set; } = string.Empty;
         public string Type { get; set; } = string.Empty; // "live", "vod", "series"
+        public string ContainerExtension { get; set; } = string.Empty;
         public DateTime AddedAt { get; set; } = DateTime.Now;
+    }
+
+    public class WatchHistoryItem
+    {
+        public string AccountId { get; set; } = string.Empty;
+        public int StreamId { get; set; }
+        public string EpisodeId { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Subtitle { get; set; } = string.Empty;
+        public string StreamIcon { get; set; } = string.Empty;
+        public string Type { get; set; } = string.Empty; // "live", "vod", "series"
+        public string StreamUrl { get; set; } = string.Empty;
+        public string Extension { get; set; } = string.Empty;
+        public DateTime WatchedAt { get; set; } = DateTime.Now;
     }
 }

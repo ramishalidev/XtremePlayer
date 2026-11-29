@@ -3,179 +3,336 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:converters="clr-namespace:XtremePlayer.Converters"
              mc:Ignorable="d"
-             d:DesignHeight="700" d:DesignWidth="900">
+             d:DesignHeight="700" d:DesignWidth="960">
 
     <Grid Background="{StaticResource BackgroundBrush}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="32,24">
-                <!-- Welcome Header -->
-                <TextBlock Style="{StaticResource TitleText}" Margin="0,0,0,4">
-                    <Run Text="Welcome, "/>
-                    <Run Text="{Binding AccountName}" Foreground="{StaticResource PrimaryLightBrush}"/>
-                </TextBlock>
-                <TextBlock Text="Choose a category to start watching" 
-                           Style="{StaticResource BodyText}" Margin="0,0,0,32"/>
+            <StackPanel Margin="32,24,32,36">
 
-                <!-- Account Info Card -->
+                <!-- Header + Slim Account Status Pill -->
+                <Grid Margin="0,0,0,22">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource TitleText}" Margin="0,0,0,4">
+                            <Run Text="Welcome back, "/><Run Text="{Binding AccountName}" Foreground="{StaticResource PrimaryLightBrush}"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding LibrarySummaryLine}" Style="{StaticResource BodyText}"/>
+                    </StackPanel>
+
+                    <Border Grid.Column="1" VerticalAlignment="Center"
+                            Background="{StaticResource CardBrush}"
+                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="10" Padding="14,9">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="#1E22C55E" CornerRadius="6" Padding="8,3" Margin="0,0,8,0">
+                                <TextBlock Text="{Binding AccountStatus}" FontSize="11" FontWeight="Bold"
+                                           Foreground="{Binding AccountStatus, Converter={StaticResource StatusToBrush}}"/>
+                            </Border>
+
+                            <!-- Trial Badge -->
+                            <Border Background="#26F59E0B" BorderBrush="#4DF59E0B" BorderThickness="1"
+                                    CornerRadius="6" Padding="7,2" Margin="0,0,8,0"
+                                    Visibility="{Binding IsTrialAccount, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="TRIAL" FontSize="10" FontWeight="Bold"
+                                           Foreground="{StaticResource WarningBrush}"/>
+                            </Border>
+
+                            <!-- Days Left Pill -->
+                            <Border CornerRadius="6" Padding="8,3" Margin="0,0,10,0"
+                                    Visibility="{Binding ExpiryPillText, Converter={StaticResource NullToVisibility}}">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="#1E22C55E"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ExpirySeverity}" Value="warning">
+                                                <Setter Property="Background" Value="#26F59E0B"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding ExpirySeverity}" Value="danger">
+                                                <Setter Property="Background" Value="#26EF4444"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding ExpiryPillText}" FontSize="11" FontWeight="SemiBold">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ExpirySeverity}" Value="warning">
+                                                    <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding ExpirySeverity}" Value="danger">
+                                                    <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Border>
+
+                            <TextBlock Text="{Binding AccountSummaryLine}" Style="{StaticResource CaptionText}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- First-Run Empty State (shown when Watch History is empty) -->
                 <Border Background="{StaticResource CardBrush}"
                         BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                        CornerRadius="12" Padding="24" Margin="0,0,0,28">
+                        CornerRadius="14" Padding="24,22" Margin="0,0,0,24"
+                        Visibility="{Binding ShowEmptyHistoryBanner, Converter={StaticResource BoolToVisibility}}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Column="0" HorizontalAlignment="Center">
-                            <TextBlock Text="Status" Style="{StaticResource CaptionText}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="{Binding AccountStatus}" FontSize="16" FontWeight="Bold"
-                                       Foreground="{Binding AccountStatus, Converter={StaticResource StatusToBrush}}"
-                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                            <TextBlock Text="Start watching" Style="{StaticResource SubTitleText}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Channels, movies, and series episodes you play will appear right here for quick resume."
+                                       Style="{StaticResource BodyText}" TextWrapping="Wrap"/>
                         </StackPanel>
-
-                        <StackPanel Grid.Column="1" HorizontalAlignment="Center">
-                            <TextBlock Text="Expires" Style="{StaticResource CaptionText}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="{Binding ExpiryDate}" FontSize="16" FontWeight="Bold"
-                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="2" HorizontalAlignment="Center">
-                            <TextBlock Text="Connections" Style="{StaticResource CaptionText}" HorizontalAlignment="Center"/>
-                            <TextBlock FontSize="16" FontWeight="Bold"
-                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,4,0,0">
-                                <Run Text="{Binding ActiveConnections}"/>
-                                <Run Text="/"/>
-                                <Run Text="{Binding MaxConnections}"/>
-                            </TextBlock>
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="3" HorizontalAlignment="Center">
-                            <TextBlock Text="Trial" Style="{StaticResource CaptionText}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="{Binding IsTrial}" FontSize="16" FontWeight="Bold"
-                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Live TV" Style="{StaticResource PrimaryButton}" Padding="16,9"
+                                    Margin="0,0,8,0" Command="{Binding NavigateCommand}" CommandParameter="LiveTV"/>
+                            <Button Content="Movies" Style="{StaticResource SecondaryButton}" Padding="16,9"
+                                    Margin="0,0,8,0" Command="{Binding NavigateCommand}" CommandParameter="Movies"/>
+                            <Button Content="TV Series" Style="{StaticResource SecondaryButton}" Padding="16,9"
+                                    Command="{Binding NavigateCommand}" CommandParameter="Series"/>
                         </StackPanel>
                     </Grid>
                 </Border>
 
-                <!-- Categories Grid -->
-                <UniformGrid Columns="3" Rows="2">
-                    <UniformGrid.Resources>
-                        <Style x:Key="DashboardTileStyle" TargetType="Border">
-                            <Setter Property="Background" Value="{StaticResource CardBrush}"/>
-                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
-                            <Setter Property="BorderThickness" Value="1"/>
-                            <Setter Property="CornerRadius" Value="16"/>
-                            <Setter Property="Padding" Value="32,38"/>
-                            <Setter Property="Margin" Value="8"/>
-                            <Setter Property="Cursor" Value="Hand"/>
-                            <Style.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Background" Value="{StaticResource HoverBrush}"/>
-                                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </UniformGrid.Resources>
+                <!-- Continue Watching (Movies & Series) -->
+                <StackPanel Margin="0,0,0,26"
+                            Visibility="{Binding HasContinueWatching, Converter={StaticResource BoolToVisibility}}">
+                    <Grid Margin="0,0,0,12">
+                        <TextBlock Text="Continue Watching" Style="{StaticResource SubTitleText}" VerticalAlignment="Center"/>
+                        <Button Content="Clear History" Style="{StaticResource GhostButton}" HorizontalAlignment="Right"
+                                FontSize="12" Padding="10,4"
+                                Command="{Binding ClearHistoryCommand}"/>
+                    </Grid>
 
-                    <!-- Live TV -->
-                    <Border Style="{StaticResource DashboardTileStyle}" MouseLeftButtonUp="LiveTV_Click">
-                        <StackPanel HorizontalAlignment="Center">
-                            <Border Width="64" Height="64" CornerRadius="32" 
-                                    Background="#266366F1" HorizontalAlignment="Center" Margin="0,0,0,16">
-                                <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="26"
-                                           Foreground="{StaticResource PrimaryLightBrush}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Live TV" Style="{StaticResource SubTitleText}" 
-                                       HorizontalAlignment="Center"/>
-                            <TextBlock Text="Watch live channels" Style="{StaticResource CaptionText}" 
-                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                        </StackPanel>
+                    <ItemsControl ItemsSource="{Binding ContinueWatching}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Width="178" Height="230" Margin="0,0,12,12" CornerRadius="10"
+                                        BorderThickness="1" Cursor="Hand"
+                                        MouseLeftButtonUp="HistoryCard_Click">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource HoverBrush}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="162"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+
+                                        <Border Background="{StaticResource SurfaceBrush}" CornerRadius="10,10,0,0">
+                                            <Border.Clip>
+                                                <MultiBinding Converter="{StaticResource RoundedClip}" ConverterParameter="10,10,0,0">
+                                                    <Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}"/>
+                                                    <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}"/>
+                                                </MultiBinding>
+                                            </Border.Clip>
+                                            <Grid>
+                                                <TextBlock Text="&#xE8B2;" FontFamily="{StaticResource IconFont}" FontSize="28"
+                                                           Foreground="{StaticResource TextMutedBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <Image converters:ImageHelper.SourceUrl="{Binding StreamIcon}"
+                                                       converters:ImageHelper.DecodeWidth="220"
+                                                       Stretch="UniformToFill"
+                                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                <Border Background="#CC0B0E14" CornerRadius="16" Width="34" Height="34"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8">
+                                                    <TextBlock Text="▶" Foreground="White" FontSize="12"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+
+                                        <StackPanel Grid.Row="1" Margin="10,8" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CaptionText}"
+                                                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Recently Watched Channels -->
+                <StackPanel Margin="0,0,0,26"
+                            Visibility="{Binding HasRecentChannels, Converter={StaticResource BoolToVisibility}}">
+                    <Grid Margin="0,0,0,12">
+                        <TextBlock Text="Recently Watched Channels" Style="{StaticResource SubTitleText}" VerticalAlignment="Center"/>
+                        <Button Content="All Channels →" Style="{StaticResource GhostButton}" HorizontalAlignment="Right"
+                                FontSize="12" Padding="10,4"
+                                Command="{Binding NavigateCommand}" CommandParameter="LiveTV"/>
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding RecentChannels}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Width="220" Height="64" Margin="0,0,10,10" Padding="10"
+                                        CornerRadius="10" BorderThickness="1" Cursor="Hand"
+                                        MouseLeftButtonUp="HistoryCard_Click">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource HoverBrush}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="42"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="40" Height="40" CornerRadius="8" Background="{StaticResource SurfaceBrush}">
+                                            <Grid>
+                                                <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                                           Foreground="{StaticResource TextMutedBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <Image converters:ImageHelper.SourceUrl="{Binding StreamIcon}"
+                                                       converters:ImageHelper.DecodeWidth="80"
+                                                       Stretch="UniformToFill"
+                                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,6,0">
+                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="Live TV" Style="{StaticResource CaptionText}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="▶" FontSize="12"
+                                                   Foreground="{StaticResource PrimaryLightBrush}"
+                                                   VerticalAlignment="Center" Margin="4,0"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Favorite Channels Strip -->
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <TextBlock Text="Favorite Channels" Style="{StaticResource SubTitleText}" VerticalAlignment="Center"/>
+                        <Button Content="All Favorites →" Style="{StaticResource GhostButton}" HorizontalAlignment="Right"
+                                FontSize="12" Padding="10,4"
+                                Command="{Binding NavigateCommand}" CommandParameter="Favorites"/>
+                    </Grid>
+
+                    <Border Background="{StaticResource CardBrush}"
+                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                            CornerRadius="12" Padding="18,16"
+                            Visibility="{Binding HasFavoriteChannels, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Star any channel in Live TV to pin it here for one-click playback."
+                                       Style="{StaticResource BodyText}" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Content="Open Live TV" Style="{StaticResource GhostButton}"
+                                    Padding="12,6" Command="{Binding NavigateCommand}" CommandParameter="LiveTV"/>
+                        </Grid>
                     </Border>
 
-                    <!-- Movies -->
-                    <Border Style="{StaticResource DashboardTileStyle}" MouseLeftButtonUp="Movies_Click">
-                        <StackPanel HorizontalAlignment="Center">
-                            <Border Width="64" Height="64" CornerRadius="32" 
-                                    Background="#260EA5E9" HorizontalAlignment="Center" Margin="0,0,0,16">
-                                <TextBlock Text="&#xE8B2;" FontFamily="{StaticResource IconFont}" FontSize="26"
-                                           Foreground="{StaticResource AccentLightBrush}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Movies" Style="{StaticResource SubTitleText}" 
-                                       HorizontalAlignment="Center"/>
-                            <TextBlock Text="Browse movies &amp; VOD" Style="{StaticResource CaptionText}" 
-                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- TV Series -->
-                    <Border Style="{StaticResource DashboardTileStyle}" MouseLeftButtonUp="Series_Click">
-                        <StackPanel HorizontalAlignment="Center">
-                            <Border Width="64" Height="64" CornerRadius="32" 
-                                    Background="#2622C55E" HorizontalAlignment="Center" Margin="0,0,0,16">
-                                <TextBlock Text="&#xE93C;" FontFamily="{StaticResource IconFont}" FontSize="26"
-                                           Foreground="{StaticResource SuccessBrush}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="TV Series" Style="{StaticResource SubTitleText}" 
-                                       HorizontalAlignment="Center"/>
-                            <TextBlock Text="Watch your shows" Style="{StaticResource CaptionText}" 
-                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Catch Up -->
-                    <Border Style="{StaticResource DashboardTileStyle}" MouseLeftButtonUp="CatchUp_Click">
-                        <StackPanel HorizontalAlignment="Center">
-                            <Border Width="64" Height="64" CornerRadius="32" 
-                                    Background="#26F97316" HorizontalAlignment="Center" Margin="0,0,0,16">
-                                <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="26"
-                                           Foreground="#FB923C"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Catch Up" Style="{StaticResource SubTitleText}" 
-                                       HorizontalAlignment="Center"/>
-                            <TextBlock Text="Browse live channels" Style="{StaticResource CaptionText}" 
-                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Favorites -->
-                    <Border Style="{StaticResource DashboardTileStyle}" MouseLeftButtonUp="Favorites_Click">
-                        <StackPanel HorizontalAlignment="Center">
-                            <Border Width="64" Height="64" CornerRadius="32" 
-                                    Background="#26F59E0B" HorizontalAlignment="Center" Margin="0,0,0,16">
-                                <TextBlock Text="&#xE734;" FontFamily="{StaticResource IconFont}" FontSize="26"
-                                           Foreground="{StaticResource WarningBrush}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Favorites" Style="{StaticResource SubTitleText}" 
-                                       HorizontalAlignment="Center"/>
-                            <TextBlock Text="Your saved channels" Style="{StaticResource CaptionText}" 
-                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Settings -->
-                    <Border Style="{StaticResource DashboardTileStyle}" MouseLeftButtonUp="Settings_Click">
-                        <StackPanel HorizontalAlignment="Center">
-                            <Border Width="64" Height="64" CornerRadius="32" 
-                                    Background="#2694A3B8" HorizontalAlignment="Center" Margin="0,0,0,16">
-                                <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="26"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Settings" Style="{StaticResource SubTitleText}" 
-                                       HorizontalAlignment="Center"/>
-                            <TextBlock Text="App preferences" Style="{StaticResource CaptionText}" 
-                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                        </StackPanel>
-                    </Border>
-                </UniformGrid>
+                    <ItemsControl ItemsSource="{Binding FavoriteChannels}"
+                                  Visibility="{Binding HasFavoriteChannels, Converter={StaticResource BoolToVisibility}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Width="220" Height="64" Margin="0,0,10,10" Padding="10"
+                                        CornerRadius="10" BorderThickness="1" Cursor="Hand"
+                                        MouseLeftButtonUp="FavoriteChannel_Click">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource HoverBrush}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="42"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="40" Height="40" CornerRadius="8" Background="{StaticResource SurfaceBrush}">
+                                            <Grid>
+                                                <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                                           Foreground="{StaticResource TextMutedBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <Image converters:ImageHelper.SourceUrl="{Binding StreamIcon}"
+                                                       converters:ImageHelper.DecodeWidth="80"
+                                                       Stretch="UniformToFill"
+                                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,6,0">
+                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                <TextBlock Text="&#xE735;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                                                           Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                <TextBlock Text="Favorite Channel" FontSize="11" Foreground="{StaticResource WarningBrush}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="▶" FontSize="12"
+                                                   Foreground="{StaticResource PrimaryLightBrush}"
+                                                   VerticalAlignment="Center" Margin="4,0"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </Grid>

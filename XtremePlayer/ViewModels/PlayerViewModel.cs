@@ -1,7 +1,9 @@
+using System.Collections.ObjectModel;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LibVLCSharp.Shared;
+using XtremePlayer.Models;
 
 namespace XtremePlayer.ViewModels
 {
@@ -11,8 +13,14 @@ namespace XtremePlayer.ViewModels
         private MediaPlayer? _mediaPlayer;
         private readonly DispatcherTimer _positionTimer;
         private readonly object _playerLock = new();
+        private readonly SemaphoreSlim _playbackGate = new(1, 1);
+        private Task? _initTask;
+        private bool _hardwareAcceleration = true;
         private bool _disposed;
         private int _playGeneration;
+        private bool _upNextDismissed;
+        private Action<Channel>? _channelSwitchCallback;
+        private Action? _playNextEpisodeCallback;
 
         [ObservableProperty]
         private string _title = string.Empty;
@@ -25,6 +33,12 @@ namespace XtremePlayer.ViewModels
 
         [ObservableProperty]
         private bool _isPaused;
+
+        [ObservableProperty]
+        private bool _isBuffering;
+
+        [ObservableProperty]
+        private string _bufferingText = "Connecting...";
 
         [ObservableProperty]
         private double _volume = 80;
@@ -53,6 +67,27 @@ namespace XtremePlayer.ViewModels
         [ObservableProperty]
         private bool _isLiveStream;
 
+        [ObservableProperty]
+        private ObservableCollection<Channel> _liveChannels = new();
+
+        [ObservableProperty]
+        private Channel? _currentLiveChannel;
+
+        [ObservableProperty]
+        private bool _hasLiveChannels;
+
+        [ObservableProperty]
+        private bool _isChannelDrawerOpen;
+
+        [ObservableProperty]
+        private string _nextEpisodeTitle = string.Empty;
+
+        [ObservableProperty]
+        private bool _showUpNextCard;
+
+        [ObservableProperty]
+        private string _upNextCountdownText = "Up Next";
+
         public bool IsSeeking { get; set; }
 
         public MediaPlayer? MediaPlayer => _mediaPlayer;
@@ -71,32 +106,60 @@ namespace XtremePlayer.ViewModels
             _positionTimer.Tick += PositionTimer_Tick;
         }
 
+        public Task EnsureInitializedAsync(bool hardwareAcceleration = true)
+        {
+            lock (_playerLock)
+            {
+                if (_initTask != null) return _initTask;
+                _hardwareAcceleration = hardwareAcceleration;
+                _initTask = Task.Run(() => InitializeInternal(hardwareAcceleration));
+                return _initTask;
+            }
+        }
+
         public void Initialize(bool hardwareAcceleration = true)
         {
+            _ = EnsureInitializedAsync(hardwareAcceleration);
+        }
+
+        private void InitializeInternal(bool hardwareAcceleration)
+        {
+            if (_disposed) return;
+
             Core.Initialize();
 
-            var options = new List<string>
-            {
+            var libVlc = new LibVLC(
                 "--no-osd",
-                "--network-caching=3000",
-                "--live-caching=3000"
-            };
+                "--no-snapshot-preview",
+                "--network-caching=1000",
+                "--live-caching=1000",
+                "--http-reconnect");
 
-            if (hardwareAcceleration)
+            var mediaPlayer = new MediaPlayer(libVlc);
+            mediaPlayer.Opening += OnMediaOpening;
+            mediaPlayer.Buffering += OnMediaBuffering;
+            mediaPlayer.Playing += OnMediaPlaying;
+            mediaPlayer.Paused += OnMediaPaused;
+            mediaPlayer.Stopped += OnMediaStopped;
+            mediaPlayer.EndReached += OnMediaEndReached;
+            mediaPlayer.EncounteredError += OnMediaEncounteredError;
+            mediaPlayer.Volume = (int)Volume;
+
+            lock (_playerLock)
             {
-                options.Add("--avcodec-hw=any");
+                if (_disposed)
+                {
+                    mediaPlayer.Dispose();
+                    libVlc.Dispose();
+                    return;
+                }
+
+                _hardwareAcceleration = hardwareAcceleration;
+                _libVlc = libVlc;
+                _mediaPlayer = mediaPlayer;
             }
 
-            _libVlc = new LibVLC(options.ToArray());
-            _mediaPlayer = new MediaPlayer(_libVlc);
-
-            _mediaPlayer.Playing += OnMediaPlaying;
-            _mediaPlayer.Paused += OnMediaPaused;
-            _mediaPlayer.Stopped += OnMediaStopped;
-            _mediaPlayer.EndReached += OnMediaEndReached;
-            _mediaPlayer.EncounteredError += OnMediaEncounteredError;
-
-            _mediaPlayer.Volume = (int)Volume;
+            RunOnUiThread(() => OnPropertyChanged(nameof(MediaPlayer)));
         }
 
         private void RunOnUiThread(Action action)
@@ -110,12 +173,47 @@ namespace XtremePlayer.ViewModels
             });
         }
 
-        private void OnMediaPlaying(object? sender, EventArgs e) => RunOnUiThread(() =>
+        private void OnMediaOpening(object? sender, EventArgs e)
         {
-            IsPlaying = true;
-            IsPaused = false;
-            _positionTimer.Start();
-        });
+            int gen = Volatile.Read(ref _playGeneration);
+            RunOnUiThread(() =>
+            {
+                if (gen != Volatile.Read(ref _playGeneration)) return;
+                IsBuffering = true;
+                BufferingText = "Connecting...";
+            });
+        }
+
+        private void OnMediaBuffering(object? sender, MediaPlayerBufferingEventArgs e)
+        {
+            int gen = Volatile.Read(ref _playGeneration);
+            RunOnUiThread(() =>
+            {
+                if (gen != Volatile.Read(ref _playGeneration)) return;
+                if (e.Cache >= 100f)
+                {
+                    IsBuffering = false;
+                }
+                else if (!IsPlaying)
+                {
+                    IsBuffering = true;
+                    BufferingText = $"Buffering... {e.Cache:0}%";
+                }
+            });
+        }
+
+        private void OnMediaPlaying(object? sender, EventArgs e)
+        {
+            int gen = Volatile.Read(ref _playGeneration);
+            RunOnUiThread(() =>
+            {
+                if (gen != Volatile.Read(ref _playGeneration)) return;
+                IsBuffering = false;
+                IsPlaying = true;
+                IsPaused = false;
+                _positionTimer.Start();
+            });
+        }
 
         private void OnMediaPaused(object? sender, EventArgs e) => RunOnUiThread(() =>
         {
@@ -128,6 +226,7 @@ namespace XtremePlayer.ViewModels
             RunOnUiThread(() =>
             {
                 if (gen != Volatile.Read(ref _playGeneration)) return;
+                IsBuffering = false;
                 IsPlaying = false;
                 IsPaused = false;
                 _positionTimer.Stop();
@@ -140,6 +239,7 @@ namespace XtremePlayer.ViewModels
             RunOnUiThread(() =>
             {
                 if (gen != Volatile.Read(ref _playGeneration)) return;
+                IsBuffering = false;
                 IsPlaying = false;
                 _positionTimer.Stop();
                 MediaEnded?.Invoke();
@@ -152,6 +252,7 @@ namespace XtremePlayer.ViewModels
             RunOnUiThread(() =>
             {
                 if (gen != Volatile.Read(ref _playGeneration)) return;
+                IsBuffering = false;
                 SetError("Playback error occurred. The stream may be unavailable.");
                 IsPlaying = false;
                 _positionTimer.Stop();
@@ -169,17 +270,62 @@ namespace XtremePlayer.ViewModels
                     Position = _mediaPlayer.Position * 100;
                 CurrentTime = TimeSpan.FromMilliseconds(_mediaPlayer.Time);
                 TotalTime = TimeSpan.FromMilliseconds(_mediaPlayer.Length);
+
+                if (!_upNextDismissed && !string.IsNullOrEmpty(NextEpisodeTitle) && _playNextEpisodeCallback != null)
+                {
+                    var remaining = TotalTime - CurrentTime;
+                    if (remaining.TotalSeconds is > 0 and <= 15)
+                    {
+                        ShowUpNextCard = true;
+                        UpNextCountdownText = $"Next in {(int)Math.Ceiling(remaining.TotalSeconds)}s";
+                    }
+                    else
+                    {
+                        ShowUpNextCard = false;
+                    }
+                }
+                else
+                {
+                    ShowUpNextCard = false;
+                }
             }
             else
             {
                 IsLiveStream = true;
+                ShowUpNextCard = false;
                 CurrentTime = TimeSpan.FromMilliseconds(_mediaPlayer.Time);
             }
         }
 
+        public void SetLiveChannelContext(IReadOnlyList<Channel>? channels, Channel? current, Action<Channel>? switchCallback)
+        {
+            _channelSwitchCallback = switchCallback;
+            if (channels != null && channels.Count > 0 && switchCallback != null)
+            {
+                LiveChannels = new ObservableCollection<Channel>(channels);
+                CurrentLiveChannel = current;
+                HasLiveChannels = true;
+            }
+            else
+            {
+                LiveChannels = new ObservableCollection<Channel>();
+                CurrentLiveChannel = null;
+                HasLiveChannels = false;
+                IsChannelDrawerOpen = false;
+            }
+        }
+
+        public void SetNextEpisodeContext(string? nextTitle, Action? playNextCallback)
+        {
+            _playNextEpisodeCallback = playNextCallback;
+            NextEpisodeTitle = nextTitle ?? string.Empty;
+            _upNextDismissed = false;
+            ShowUpNextCard = false;
+        }
+
         public void Play(string url, string title)
         {
-            if (_libVlc == null || _mediaPlayer == null || _disposed) return;
+            if (_disposed) return;
 
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
             {
@@ -187,21 +333,66 @@ namespace XtremePlayer.ViewModels
                 return;
             }
 
-            Interlocked.Increment(ref _playGeneration);
+            int myGen = Interlocked.Increment(ref _playGeneration);
             Title = title;
             StreamUrl = url;
             ErrorMessage = null;
+            IsBuffering = true;
+            BufferingText = "Connecting...";
             ShowControls = true;
             IsLiveStream = false;
+            ShowUpNextCard = false;
+            _upNextDismissed = false;
             Position = 0;
             CurrentTime = TimeSpan.Zero;
             TotalTime = TimeSpan.Zero;
 
-            lock (_playerLock)
+            _ = PlayInternalAsync(uri, myGen);
+        }
+
+        private async Task PlayInternalAsync(Uri uri, int myGen)
+        {
+            try
             {
-                if (_disposed || _libVlc == null || _mediaPlayer == null) return;
-                using var media = new Media(_libVlc, uri);
-                _mediaPlayer.Play(media);
+                await EnsureInitializedAsync(_hardwareAcceleration).ConfigureAwait(false);
+                if (_disposed || myGen != Volatile.Read(ref _playGeneration)) return;
+
+                // Ensure VideoView attaches MediaPlayer on the UI thread before starting playback
+                var dispatcher = System.Windows.Application.Current?.Dispatcher;
+                if (dispatcher != null)
+                    await dispatcher.InvokeAsync(() => OnPropertyChanged(nameof(MediaPlayer)), DispatcherPriority.Loaded);
+
+                await _playbackGate.WaitAsync().ConfigureAwait(false);
+                try
+                {
+                    if (_disposed || myGen != Volatile.Read(ref _playGeneration) || _libVlc == null || _mediaPlayer == null)
+                        return;
+
+                    using var media = new Media(_libVlc, uri);
+                    media.AddOption(":no-sub-autodetect");
+                    media.AddOption(":network-caching=1000");
+                    media.AddOption(":live-caching=1000");
+                    media.AddOption(":http-reconnect");
+                    if (_hardwareAcceleration)
+                        media.AddOption(":avcodec-hw=any");
+
+                    _mediaPlayer.Play(media);
+                }
+                finally
+                {
+                    _playbackGate.Release();
+                }
+            }
+            catch (Exception ex)
+            {
+                if (myGen == Volatile.Read(ref _playGeneration))
+                {
+                    RunOnUiThread(() =>
+                    {
+                        IsBuffering = false;
+                        SetError($"Playback error: {ex.Message}");
+                    });
+                }
             }
         }
 
@@ -219,17 +410,28 @@ namespace XtremePlayer.ViewModels
         [RelayCommand]
         public void Stop()
         {
-            if (_mediaPlayer == null || _disposed) return;
-            _positionTimer.Stop();
+            if (_disposed) return;
 
-            // Stop must be called off the LibVLC callback thread; lock avoids racing with Dispose()
+            Interlocked.Increment(ref _playGeneration);
+            _positionTimer.Stop();
+            IsBuffering = false;
+            IsPlaying = false;
+            IsPaused = false;
+
             var mp = _mediaPlayer;
-            ThreadPool.QueueUserWorkItem(_ =>
+            if (mp == null) return;
+
+            _ = Task.Run(async () =>
             {
-                lock (_playerLock)
+                await _playbackGate.WaitAsync().ConfigureAwait(false);
+                try
                 {
                     if (_disposed || mp != _mediaPlayer) return;
                     mp.Stop();
+                }
+                finally
+                {
+                    _playbackGate.Release();
                 }
             });
         }
@@ -294,8 +496,90 @@ namespace XtremePlayer.ViewModels
         }
 
         [RelayCommand]
+        private void ToggleChannelDrawer()
+        {
+            if (!HasLiveChannels) return;
+            IsChannelDrawerOpen = !IsChannelDrawerOpen;
+        }
+
+        [RelayCommand]
+        private void SelectDrawerChannel(Channel? ch)
+        {
+            if (ch == null || _channelSwitchCallback == null) return;
+            CurrentLiveChannel = ch;
+            _channelSwitchCallback(ch);
+        }
+
+        [RelayCommand]
+        public void ZapNextChannel() => ZapChannelOffset(1);
+
+        [RelayCommand]
+        public void ZapPreviousChannel() => ZapChannelOffset(-1);
+
+        private void ZapChannelOffset(int delta)
+        {
+            if (!HasLiveChannels || _channelSwitchCallback == null || LiveChannels.Count == 0) return;
+
+            int currentIndex = CurrentLiveChannel != null ? LiveChannels.IndexOf(CurrentLiveChannel) : -1;
+            if (currentIndex < 0 && CurrentLiveChannel != null)
+                currentIndex = LiveChannels.ToList().FindIndex(c => c.StreamId == CurrentLiveChannel.StreamId);
+
+            int nextIndex = currentIndex < 0
+                ? 0
+                : (currentIndex + delta + LiveChannels.Count) % LiveChannels.Count;
+
+            var target = LiveChannels[nextIndex];
+            CurrentLiveChannel = target;
+            _channelSwitchCallback(target);
+        }
+
+        [RelayCommand]
+        private void PlayNextNow()
+        {
+            ShowUpNextCard = false;
+            _playNextEpisodeCallback?.Invoke();
+        }
+
+        [RelayCommand]
+        private void DismissUpNext()
+        {
+            _upNextDismissed = true;
+            ShowUpNextCard = false;
+        }
+
+        public IReadOnlyList<(int Id, string Name, bool IsCurrent)> GetAudioTracks()
+        {
+            if (_mediaPlayer == null) return Array.Empty<(int, string, bool)>();
+            int current = _mediaPlayer.AudioTrack;
+            return _mediaPlayer.AudioTrackDescription
+                .Select(d => (d.Id, d.Name ?? $"Track {d.Id}", d.Id == current))
+                .ToList();
+        }
+
+        public void SetAudioTrack(int trackId)
+        {
+            _mediaPlayer?.SetAudioTrack(trackId);
+        }
+
+        public IReadOnlyList<(int Id, string Name, bool IsCurrent)> GetSubtitleTracks()
+        {
+            if (_mediaPlayer == null) return Array.Empty<(int, string, bool)>();
+            int current = _mediaPlayer.Spu;
+            return _mediaPlayer.SpuDescription
+                .Select(d => (d.Id, d.Name ?? $"Subtitle {d.Id}", d.Id == current))
+                .ToList();
+        }
+
+        public void SetSubtitleTrack(int trackId)
+        {
+            _mediaPlayer?.SetSpu(trackId);
+        }
+
+        [RelayCommand]
         private void Close()
         {
+            IsChannelDrawerOpen = false;
+            ShowUpNextCard = false;
             Stop();
             if (IsFullScreen)
             {
@@ -310,28 +594,40 @@ namespace XtremePlayer.ViewModels
             if (_disposed) return;
             _disposed = true;
 
+            Interlocked.Increment(ref _playGeneration);
             _positionTimer.Stop();
 
-            lock (_playerLock)
+            bool acquired = _playbackGate.Wait(1000);
+            try
             {
-                if (_mediaPlayer != null)
+                lock (_playerLock)
                 {
-                    _mediaPlayer.Playing -= OnMediaPlaying;
-                    _mediaPlayer.Paused -= OnMediaPaused;
-                    _mediaPlayer.Stopped -= OnMediaStopped;
-                    _mediaPlayer.EndReached -= OnMediaEndReached;
-                    _mediaPlayer.EncounteredError -= OnMediaEncounteredError;
-
-                    if (_mediaPlayer.IsPlaying)
+                    if (_mediaPlayer != null)
                     {
-                        _mediaPlayer.Stop();
-                    }
-                    _mediaPlayer.Dispose();
-                    _mediaPlayer = null;
-                }
+                        _mediaPlayer.Opening -= OnMediaOpening;
+                        _mediaPlayer.Buffering -= OnMediaBuffering;
+                        _mediaPlayer.Playing -= OnMediaPlaying;
+                        _mediaPlayer.Paused -= OnMediaPaused;
+                        _mediaPlayer.Stopped -= OnMediaStopped;
+                        _mediaPlayer.EndReached -= OnMediaEndReached;
+                        _mediaPlayer.EncounteredError -= OnMediaEncounteredError;
 
-                _libVlc?.Dispose();
-                _libVlc = null;
+                        if (_mediaPlayer.IsPlaying)
+                        {
+                            _mediaPlayer.Stop();
+                        }
+                        _mediaPlayer.Dispose();
+                        _mediaPlayer = null;
+                    }
+
+                    _libVlc?.Dispose();
+                    _libVlc = null;
+                }
+            }
+            finally
+            {
+                if (acquired)
+                    _playbackGate.Release();
             }
         }
     }

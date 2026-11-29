@@ -104,6 +104,7 @@ namespace XtremePlayer.Services
         {
             _settings.Accounts.RemoveAll(a => a.Id == accountId);
             _settings.Favorites.RemoveAll(f => f.AccountId == accountId);
+            _settings.WatchHistory.RemoveAll(h => h.AccountId == accountId);
             if (_settings.SelectedAccountId == accountId)
                 _settings.SelectedAccountId = string.Empty;
             Save();
@@ -121,7 +122,7 @@ namespace XtremePlayer.Services
         }
 
         // Favorites
-        public void AddFavorite(string accountId, int streamId, string name, string icon, string type)
+        public void AddFavorite(string accountId, int streamId, string name, string icon, string type, string extension = "")
         {
             if (_settings.Favorites.Any(f => f.AccountId == accountId && f.StreamId == streamId && f.Type == type))
                 return;
@@ -132,7 +133,8 @@ namespace XtremePlayer.Services
                 StreamId = streamId,
                 Name = name,
                 StreamIcon = icon,
-                Type = type
+                Type = type,
+                ContainerExtension = extension
             });
             Save();
         }
@@ -154,6 +156,46 @@ namespace XtremePlayer.Services
             if (type != null)
                 favs = favs.Where(f => f.Type == type);
             return favs.OrderByDescending(f => f.AddedAt).ToList();
+        }
+
+        // Watch History
+        public void RecordWatchHistory(WatchHistoryItem item, int maxPerAccount = 30)
+        {
+            if (string.IsNullOrWhiteSpace(item.AccountId)) return;
+
+            _settings.WatchHistory.RemoveAll(h =>
+                h.AccountId == item.AccountId &&
+                h.Type == item.Type &&
+                h.StreamId == item.StreamId &&
+                h.EpisodeId == item.EpisodeId);
+
+            item.WatchedAt = DateTime.Now;
+            _settings.WatchHistory.Insert(0, item);
+
+            var forAccount = _settings.WatchHistory
+                .Where(h => h.AccountId == item.AccountId)
+                .OrderByDescending(h => h.WatchedAt)
+                .Skip(maxPerAccount)
+                .ToList();
+
+            foreach (var stale in forAccount)
+                _settings.WatchHistory.Remove(stale);
+
+            Save();
+        }
+
+        public List<WatchHistoryItem> GetWatchHistory(string accountId, string? type = null)
+        {
+            var query = _settings.WatchHistory.Where(h => h.AccountId == accountId);
+            if (type != null)
+                query = query.Where(h => h.Type == type);
+            return query.OrderByDescending(h => h.WatchedAt).ToList();
+        }
+
+        public void ClearWatchHistory(string accountId)
+        {
+            _settings.WatchHistory.RemoveAll(h => h.AccountId == accountId);
+            Save();
         }
     }
 }

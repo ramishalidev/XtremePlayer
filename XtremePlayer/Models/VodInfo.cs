@@ -44,6 +44,20 @@ namespace XtremePlayer.Models
         [JsonIgnore]
         [ObservableProperty]
         private bool _isFavorite;
+
+        [JsonIgnore]
+        public string MetaLine => Services.MediaSortHelper.BuildMetadataSubtitle(Name, null, Rating);
+
+        [JsonIgnore]
+        public string Initials => BuildInitials(Name);
+
+        internal static string BuildInitials(string? title)
+        {
+            if (string.IsNullOrWhiteSpace(title)) return "?";
+            var words = title.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 1) return words[0][0].ToString().ToUpperInvariant();
+            return $"{char.ToUpperInvariant(words[0][0])}{char.ToUpperInvariant(words[1][0])}";
+        }
     }
 
     public class VodDetailInfo

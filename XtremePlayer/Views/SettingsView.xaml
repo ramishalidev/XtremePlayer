@@ -8,8 +8,17 @@
 
     <Grid Background="{StaticResource BackgroundBrush}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="32,24" MaxWidth="720">
-                <TextBlock Text="Settings" Style="{StaticResource TitleText}" Margin="0,0,0,24"/>
+            <StackPanel Margin="32,24" MaxWidth="760" HorizontalAlignment="Left" Width="720">
+                <Grid Margin="0,0,0,24">
+                    <TextBlock Text="Settings" Style="{StaticResource TitleText}" VerticalAlignment="Center"/>
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Background="#1A22C55E" BorderBrush="#4D22C55E" BorderThickness="1"
+                            CornerRadius="8" Padding="12,5"
+                            Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}">
+                        <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource SuccessBrush}"
+                                   FontSize="12" FontWeight="SemiBold"/>
+                    </Border>
+                </Grid>
 
                 <!-- Account Section -->
                 <TextBlock Text="ACCOUNT" FontSize="12" FontWeight="Bold" 
@@ -46,9 +55,9 @@
                             <TextBlock Grid.Column="1" Text="{Binding ServerUrl}" 
                                        Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
                         </Grid>
-                        <Button Content="Logout" Style="{StaticResource DangerButton}" 
-                                HorizontalAlignment="Left" Padding="24,8"
-                                Command="{Binding LogoutCommand}"/>
+                        <Button Content="Switch Playlist" Style="{StaticResource SecondaryButton}" 
+                                HorizontalAlignment="Left" Padding="18,8"
+                                Command="{Binding SwitchPlaylistCommand}"/>
                     </StackPanel>
                 </Border>
 
@@ -111,13 +120,15 @@
                                 <ColumnDefinition Width="200"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="Default Volume" Foreground="{StaticResource TextPrimaryBrush}" 
-                                           FontWeight="SemiBold"/>
-                                <TextBlock Style="{StaticResource CaptionText}">
-                                    <Run Text="Current: "/>
-                                    <Run Text="{Binding Volume, StringFormat=N0}"/>
-                                    <Run Text="%"/>
-                                </TextBlock>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Default Volume" Foreground="{StaticResource TextPrimaryBrush}" 
+                                               FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Volume, StringFormat='{}{0:N0}%'}"
+                                               Foreground="{StaticResource PrimaryLightBrush}"
+                                               FontSize="12" FontWeight="SemiBold"
+                                               VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                </StackPanel>
+                                <TextBlock Text="Initial player audio level" Style="{StaticResource CaptionText}"/>
                             </StackPanel>
                             <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Volume}" 
                                     Style="{StaticResource ModernSlider}" VerticalAlignment="Center"/>
@@ -154,11 +165,12 @@
                             <StackPanel>
                                 <TextBlock Text="EPG Timeshift (Hours)" Foreground="{StaticResource TextPrimaryBrush}" 
                                            FontWeight="SemiBold"/>
-                                <TextBlock Text="Offset program guide times (e.g. -2, 0, +3)" Style="{StaticResource CaptionText}"/>
+                                <TextBlock Text="Offset program guide times (-12 to +12 hours)" Style="{StaticResource CaptionText}"/>
                             </StackPanel>
-                            <TextBox Grid.Column="1" Text="{Binding EpgTimeshiftHours, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{StaticResource ModernTextBox}" HorizontalContentAlignment="Center"
-                                     VerticalAlignment="Center" Padding="10,7"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding TimeshiftOptions}"
+                                      SelectedItem="{Binding EpgTimeshiftHours}"
+                                      Style="{StaticResource ModernComboBox}"
+                                      VerticalAlignment="Center"/>
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -170,7 +182,7 @@
                         BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                         CornerRadius="12" Padding="20" Margin="0,0,0,24">
                     <StackPanel>
-                        <Grid Margin="0,0,0,16">
+                        <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -183,22 +195,26 @@
                             <CheckBox Grid.Column="1" IsChecked="{Binding AllowInsecureSsl}" 
                                       VerticalAlignment="Center" Style="{StaticResource ModernCheckBox}"/>
                         </Grid>
-
-                        <Button Content="Clear All Favorites" Style="{StaticResource GhostButton}" 
-                                Foreground="{StaticResource ErrorBrush}" HorizontalAlignment="Left"
-                                Command="{Binding ClearFavoritesCommand}"/>
                     </StackPanel>
                 </Border>
 
-                <!-- Save Button & Status -->
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,40" VerticalAlignment="Center">
-                    <Button Content="SAVE SETTINGS" Style="{StaticResource PrimaryButton}" 
-                            HorizontalAlignment="Left"
-                            Command="{Binding SaveCommand}"/>
-                    <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource SuccessBrush}"
-                               FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0,0,0"
-                               Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisibility}}"/>
-                </StackPanel>
+                <!-- Danger Zone -->
+                <TextBlock Text="DANGER ZONE" FontSize="12" FontWeight="Bold" 
+                           Foreground="{StaticResource ErrorBrush}" Margin="0,0,0,12"/>
+                <Border Background="{StaticResource CardBrush}"
+                        BorderBrush="#4DEF4444" BorderThickness="1"
+                        CornerRadius="12" Padding="20" Margin="0,0,0,28">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Clear All Favorites" Style="{StaticResource SecondaryButton}"
+                                Foreground="{StaticResource ErrorBrush}" BorderBrush="#66EF4444"
+                                Padding="16,8" Margin="0,0,12,0"
+                                Command="{Binding ClearFavoritesCommand}"/>
+                        <Button Content="Logout" Style="{StaticResource SecondaryButton}"
+                                Foreground="{StaticResource ErrorBrush}" BorderBrush="{StaticResource ErrorBrush}"
+                                Padding="18,8"
+                                Command="{Binding LogoutCommand}"/>
+                    </StackPanel>
+                </Border>
 
                 <!-- About -->
                 <TextBlock Text="Xtreme IPTV Player v1.0" Style="{StaticResource CaptionText}" 
