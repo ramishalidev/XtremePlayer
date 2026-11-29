@@ -21,6 +21,7 @@
             <converters:PageVisibilityConverter x:Key="PageVisibility"/>
             <converters:StatusToBrushConverter x:Key="StatusToBrush"/>
             <converters:RatingVisibilityConverter x:Key="RatingVisibility"/>
+            <converters:RoundedClipConverter x:Key="RoundedClip"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

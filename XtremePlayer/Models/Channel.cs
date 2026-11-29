@@ -44,5 +44,31 @@ namespace XtremePlayer.Models
         [JsonIgnore]
         [ObservableProperty]
         private bool _isFavorite;
+
+        [JsonIgnore]
+        public string CategoryName { get; set; } = string.Empty;
+
+        [JsonIgnore]
+        public bool HasNum => Num > 0;
+
+        [JsonIgnore]
+        [ObservableProperty]
+        private string _nowPlayingTitle = string.Empty;
+
+        [JsonIgnore]
+        [ObservableProperty]
+        private double _nowPlayingProgress;
+
+        [JsonIgnore]
+        public bool HasNowPlaying => !string.IsNullOrEmpty(NowPlayingTitle);
+
+        [JsonIgnore]
+        public string SubtitleDisplay => string.IsNullOrEmpty(NowPlayingTitle) ? CategoryName : NowPlayingTitle;
+
+        partial void OnNowPlayingTitleChanged(string value)
+        {
+            OnPropertyChanged(nameof(HasNowPlaying));
+            OnPropertyChanged(nameof(SubtitleDisplay));
+        }
     }
 }

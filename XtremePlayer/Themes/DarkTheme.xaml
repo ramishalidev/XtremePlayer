@@ -127,6 +127,38 @@
         </Setter>
     </Style>
 
+    <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="border" Background="{TemplateBinding Background}"
+                            CornerRadius="8" Padding="{TemplateBinding Padding}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            BorderBrush="{TemplateBinding BorderBrush}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{StaticResource HoverBrush}"/>
+                            <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource PrimaryLightBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="border" Property="Background" Value="{StaticResource SelectedBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="border" Property="Opacity" Value="0.5"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
         <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
         <Setter Property="Template">
@@ -316,10 +348,15 @@
                                        FontFamily="{StaticResource IconFont}" FontSize="15"
                                        VerticalAlignment="Center" HorizontalAlignment="Center"
                                        Foreground="{TemplateBinding Foreground}"/>
-                            <ContentPresenter Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                            <ContentPresenter x:Name="label" Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding DataContext.IsSidebarCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                            <Setter TargetName="label" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="border" Property="Margin" Value="8,2"/>
+                            <Setter TargetName="border" Property="Padding" Value="10,11"/>
+                        </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="border" Property="Background" Value="{StaticResource HoverBrush}"/>
                             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
@@ -372,6 +409,73 @@
                                           HorizontalScrollBarVisibility="Hidden" 
                                           VerticalScrollBarVisibility="Hidden"/>
                             <Button x:Name="clearBtn" Grid.Column="1"
+                                    Content="✕" FontSize="11"
+                                    Width="20" Height="20" Margin="6,0,0,0"
+                                    Foreground="{StaticResource TextMutedBrush}"
+                                    Background="Transparent" BorderThickness="0"
+                                    Cursor="Hand" Focusable="False"
+                                    converters:TextBoxHelper.ClearButton="True"
+                                    Visibility="Visible">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}" CornerRadius="10">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="{x:Null}">
+                            <Setter TargetName="clearBtn" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="Text" Value="">
+                            <Setter TargetName="clearBtn" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="watermark" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsFocused" Value="True">
+                            <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource PrimaryLightBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Search TextBox Style (leading search glyph + watermark + clear button) -->
+    <Style x:Key="SearchTextBox" TargetType="TextBox" BasedOn="{StaticResource ModernTextBox}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="border" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8" Padding="{TemplateBinding Padding}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
+                                       FontSize="13" Foreground="{StaticResource TextMutedBrush}"
+                                       VerticalAlignment="Center" Margin="0,0,8,0" IsHitTestVisible="False"/>
+                            <TextBlock x:Name="watermark" Grid.Column="1"
+                                       Text="{TemplateBinding Tag}"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       FontSize="{TemplateBinding FontSize}"
+                                       VerticalAlignment="Center"
+                                       IsHitTestVisible="False"
+                                       Visibility="Collapsed"/>
+                            <ScrollViewer x:Name="PART_ContentHost" Grid.Column="1" Focusable="false"
+                                          VerticalAlignment="Center"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden"/>
+                            <Button x:Name="clearBtn" Grid.Column="2"
                                     Content="✕" FontSize="11"
                                     Width="20" Height="20" Margin="6,0,0,0"
                                     Foreground="{StaticResource TextMutedBrush}"
@@ -799,6 +903,58 @@
         <Setter Property="FontSize" Value="12"/>
     </Style>
 
+    <!-- ContextMenu & MenuItem Styles -->
+    <Style TargetType="ContextMenu">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="4"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="10" Padding="{TemplateBinding Padding}">
+                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="MenuItem">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource PrimaryFont}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Padding" Value="12,8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="bg" Background="{TemplateBinding Background}"
+                            CornerRadius="6" Padding="{TemplateBinding Padding}" Margin="2">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <ContentPresenter x:Name="IconHost" ContentSource="Icon" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="bg" Property="Background" Value="{StaticResource HoverBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Loading Spinner (Rotating Circular Ring) -->
     <Style x:Key="LoadingSpinner" TargetType="ProgressBar">
         <Setter Property="IsIndeterminate" Value="True"/>
@@ -830,6 +986,88 @@
                             </EventTrigger>
                         </Grid.Triggers>
                     </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Theme-local converters for shared templates -->
+    <converters:BoolToVisibilityConverter x:Key="ThemeBoolToVisibility"/>
+
+    <!-- Category List Item Template (shared across Live TV, Movies, Series) -->
+    <DataTemplate x:Key="CategoryItemTemplate">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="&#xE735;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                       Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,7,0"
+                       Visibility="{Binding IsFavoritesCategory, Converter={StaticResource ThemeBoolToVisibility}}"/>
+            <TextBlock Grid.Column="1" Text="{Binding CategoryName}" FontSize="13"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Text="{Binding StreamCount}" FontSize="11"
+                       Foreground="{StaticResource TextMutedBrush}"
+                       VerticalAlignment="Center" Margin="6,0,0,0"
+                       Visibility="{Binding HasCount, Converter={StaticResource ThemeBoolToVisibility}}"/>
+        </Grid>
+    </DataTemplate>
+
+    <!-- Skeleton Loading Views (replaces bare spinners to preserve layout) -->
+    <Style x:Key="RowSkeletonView" TargetType="Control">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Control">
+                    <StackPanel Margin="2,4">
+                        <StackPanel.Resources>
+                            <Style TargetType="Border" x:Key="SkeletonRowStyle">
+                                <Setter Property="Height" Value="44"/>
+                                <Setter Property="CornerRadius" Value="8"/>
+                                <Setter Property="Margin" Value="0,0,0,6"/>
+                                <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+                                <Setter Property="Opacity" Value="0.65"/>
+                            </Style>
+                        </StackPanel.Resources>
+                        <Border Style="{StaticResource SkeletonRowStyle}"/>
+                        <Border Style="{StaticResource SkeletonRowStyle}" Opacity="0.55"/>
+                        <Border Style="{StaticResource SkeletonRowStyle}" Opacity="0.45"/>
+                        <Border Style="{StaticResource SkeletonRowStyle}" Opacity="0.35"/>
+                        <Border Style="{StaticResource SkeletonRowStyle}" Opacity="0.25"/>
+                        <Border Style="{StaticResource SkeletonRowStyle}" Opacity="0.18"/>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="PosterSkeletonView" TargetType="Control">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Control">
+                    <WrapPanel Orientation="Horizontal" Margin="4">
+                        <WrapPanel.Resources>
+                            <Style TargetType="Border" x:Key="SkeletonTile">
+                                <Setter Property="Width" Value="164"/>
+                                <Setter Property="Height" Value="254"/>
+                                <Setter Property="CornerRadius" Value="10"/>
+                                <Setter Property="Margin" Value="6"/>
+                                <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+                                <Setter Property="Opacity" Value="0.55"/>
+                            </Style>
+                        </WrapPanel.Resources>
+                        <Border Style="{StaticResource SkeletonTile}"/>
+                        <Border Style="{StaticResource SkeletonTile}" Opacity="0.45"/>
+                        <Border Style="{StaticResource SkeletonTile}" Opacity="0.38"/>
+                        <Border Style="{StaticResource SkeletonTile}" Opacity="0.32"/>
+                        <Border Style="{StaticResource SkeletonTile}" Opacity="0.26"/>
+                        <Border Style="{StaticResource SkeletonTile}" Opacity="0.20"/>
+                        <Border Style="{StaticResource SkeletonTile}" Opacity="0.16"/>
+                        <Border Style="{StaticResource SkeletonTile}" Opacity="0.12"/>
+                    </WrapPanel>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

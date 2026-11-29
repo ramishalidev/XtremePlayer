@@ -28,6 +28,9 @@ namespace XtremePlayer.ViewModels
         [ObservableProperty]
         private string _windowTitle = "Xtreme IPTV Player";
 
+        [ObservableProperty]
+        private bool _isSidebarCollapsed;
+
         private PlayerViewModel? _playerViewModel;
         private Action? _playNextAction;
 
@@ -48,6 +51,15 @@ namespace XtremePlayer.ViewModels
             _settingsService = new SettingsService();
             _apiService.SetAllowInsecureSsl(_settingsService.Settings.AllowInsecureSsl);
             Converters.ImageHelper.AllowInsecureSsl = _settingsService.Settings.AllowInsecureSsl;
+            _isSidebarCollapsed = _settingsService.Settings.SidebarCollapsed;
+        }
+
+        [RelayCommand]
+        private void ToggleSidebar()
+        {
+            IsSidebarCollapsed = !IsSidebarCollapsed;
+            _settingsService.Settings.SidebarCollapsed = IsSidebarCollapsed;
+            _settingsService.Save();
         }
 
         public void Initialize()
@@ -107,6 +119,9 @@ namespace XtremePlayer.ViewModels
             WindowTitle = $"Xtreme IPTV Player - {account.Name}";
             NavigateTo("Dashboard");
             LoggedIn?.Invoke(account);
+
+            // Pre-warm LibVLC off the UI thread so channel playback starts immediately
+            EnsurePlayerViewModelCreated();
         }
 
         [RelayCommand]
@@ -129,10 +144,8 @@ namespace XtremePlayer.ViewModels
             CurrentPage = page;
         }
 
-        public void PlayStream(string url, string title, Action? playNextAction = null)
+        private PlayerViewModel EnsurePlayerViewModelCreated()
         {
-            _playNextAction = playNextAction;
-
             if (_playerViewModel == null)
             {
                 _playerViewModel = new PlayerViewModel();
@@ -152,23 +165,28 @@ namespace XtremePlayer.ViewModels
                 };
                 OnPropertyChanged(nameof(PlayerVM));
             }
+            return _playerViewModel;
+        }
 
-            var vm = _playerViewModel;
-            vm.Title = title;
-            vm.StreamUrl = url;
-            vm.ErrorMessage = null;
+        public void PlayStream(
+            string url,
+            string title,
+            Action? playNextAction = null,
+            string? nextEpisodeTitle = null,
+            IReadOnlyList<Channel>? liveChannels = null,
+            Channel? currentChannel = null,
+            Action<Channel>? channelSwitchCallback = null)
+        {
+            _playNextAction = playNextAction;
+            var vm = EnsurePlayerViewModelCreated();
+            vm.SetLiveChannelContext(liveChannels, currentChannel, channelSwitchCallback);
+            vm.SetNextEpisodeContext(nextEpisodeTitle, playNextAction);
 
             IsPlayerVisible = true;
             OnPropertyChanged(nameof(PlayerVM));
             OnPropertyChanged(nameof(ActivePlayerVM));
 
-            System.Windows.Application.Current?.Dispatcher.BeginInvoke(
-                System.Windows.Threading.DispatcherPriority.Loaded,
-                () =>
-                {
-                    if (IsPlayerVisible && ReferenceEquals(_playerViewModel, vm))
-                        vm.Play(url, title);
-                });
+            vm.Play(url, title);
         }
 
         public void ApplySettings()

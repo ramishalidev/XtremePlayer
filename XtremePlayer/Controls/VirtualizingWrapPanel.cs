@@ -15,6 +15,18 @@ namespace XtremePlayer.Controls
             DependencyProperty.Register(nameof(ItemWidth), typeof(double), typeof(VirtualizingWrapPanel),
                 new FrameworkPropertyMetadata(172.0, FrameworkPropertyMetadataOptions.AffectsMeasure));
 
+        public static readonly DependencyProperty MinItemWidthProperty =
+            DependencyProperty.Register(nameof(MinItemWidth), typeof(double), typeof(VirtualizingWrapPanel),
+                new FrameworkPropertyMetadata(162.0, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
+        public static readonly DependencyProperty MaxItemWidthProperty =
+            DependencyProperty.Register(nameof(MaxItemWidth), typeof(double), typeof(VirtualizingWrapPanel),
+                new FrameworkPropertyMetadata(212.0, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
+        public static readonly DependencyProperty StretchItemsProperty =
+            DependencyProperty.Register(nameof(StretchItems), typeof(bool), typeof(VirtualizingWrapPanel),
+                new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
         public static readonly DependencyProperty ItemHeightProperty =
             DependencyProperty.Register(nameof(ItemHeight), typeof(double), typeof(VirtualizingWrapPanel),
                 new FrameworkPropertyMetadata(278.0, FrameworkPropertyMetadataOptions.AffectsMeasure));
@@ -23,6 +35,24 @@ namespace XtremePlayer.Controls
         {
             get => (double)GetValue(ItemWidthProperty);
             set => SetValue(ItemWidthProperty, value);
+        }
+
+        public double MinItemWidth
+        {
+            get => (double)GetValue(MinItemWidthProperty);
+            set => SetValue(MinItemWidthProperty, value);
+        }
+
+        public double MaxItemWidth
+        {
+            get => (double)GetValue(MaxItemWidthProperty);
+            set => SetValue(MaxItemWidthProperty, value);
+        }
+
+        public bool StretchItems
+        {
+            get => (bool)GetValue(StretchItemsProperty);
+            set => SetValue(StretchItemsProperty, value);
         }
 
         public double ItemHeight
@@ -45,11 +75,23 @@ namespace XtremePlayer.Controls
         public double VerticalOffset => _offset.Y;
         public ScrollViewer? ScrollOwner { get; set; }
 
-        private int CalculateItemsPerRow(double availableWidth)
+        private (int ItemsPerRow, double CellWidth) CalculateRowLayout(double availableWidth)
         {
-            if (double.IsInfinity(availableWidth) || availableWidth <= 0 || ItemWidth <= 0)
-                return 1;
-            return Math.Max(1, (int)Math.Floor(availableWidth / ItemWidth));
+            if (double.IsInfinity(availableWidth) || availableWidth <= 0)
+                return (1, ItemWidth > 0 ? ItemWidth : 172.0);
+
+            if (!StretchItems)
+            {
+                double fixedW = ItemWidth > 0 ? ItemWidth : 172.0;
+                int fixedCols = Math.Max(1, (int)Math.Floor(availableWidth / fixedW));
+                return (fixedCols, fixedW);
+            }
+
+            double minW = MinItemWidth > 0 ? MinItemWidth : (ItemWidth > 0 ? ItemWidth : 162.0);
+            int cols = Math.Max(1, (int)Math.Floor(availableWidth / minW));
+            double maxW = MaxItemWidth > 0 ? Math.Max(minW, MaxItemWidth) : double.PositiveInfinity;
+            double cellW = Math.Min(maxW, availableWidth / cols);
+            return (cols, cellW);
         }
 
         protected override void OnItemsChanged(object sender, ItemsChangedEventArgs args)
@@ -70,10 +112,10 @@ namespace XtremePlayer.Controls
             double availW = double.IsInfinity(availableSize.Width) ? 800 : availableSize.Width;
             double availH = double.IsInfinity(availableSize.Height) ? 600 : availableSize.Height;
 
-            int itemsPerRow = CalculateItemsPerRow(availW);
+            var (itemsPerRow, cellWidth) = CalculateRowLayout(availW);
             int totalRows = itemCount == 0 ? 0 : (int)Math.Ceiling((double)itemCount / itemsPerRow);
 
-            var newExtent = new Size(itemsPerRow * ItemWidth, totalRows * ItemHeight);
+            var newExtent = new Size(itemsPerRow * cellWidth, totalRows * ItemHeight);
             var newViewport = new Size(availW, availH);
 
             double maxOffsetY = Math.Max(0, newExtent.Height - newViewport.Height);
@@ -110,7 +152,7 @@ namespace XtremePlayer.Controls
             var startPos = generator.GeneratorPositionFromIndex(firstVisibleIndex);
             int childIndex = startPos.Offset == 0 ? startPos.Index : startPos.Index + 1;
 
-            var itemSize = new Size(ItemWidth, ItemHeight);
+            var itemSize = new Size(cellWidth, ItemHeight);
             using (generator.StartAt(startPos, GeneratorDirection.Forward, true))
             {
                 for (int itemIndex = firstVisibleIndex; itemIndex <= lastVisibleIndex; itemIndex++, childIndex++)
@@ -142,7 +184,7 @@ namespace XtremePlayer.Controls
             IItemContainerGenerator? generator = ItemContainerGenerator;
             if (generator == null) return finalSize;
 
-            int itemsPerRow = CalculateItemsPerRow(finalSize.Width);
+            var (itemsPerRow, cellWidth) = CalculateRowLayout(finalSize.Width);
 
             for (int i = 0; i < InternalChildren.Count; i++)
             {
@@ -152,10 +194,10 @@ namespace XtremePlayer.Controls
 
                 int row = index / itemsPerRow;
                 int col = index % itemsPerRow;
-                double x = col * ItemWidth;
+                double x = col * cellWidth;
                 double y = row * ItemHeight - _offset.Y;
 
-                child.Arrange(new Rect(x, y, ItemWidth, ItemHeight));
+                child.Arrange(new Rect(x, y, cellWidth, ItemHeight));
             }
 
             return finalSize;
@@ -214,7 +256,7 @@ namespace XtremePlayer.Controls
                 int index = ItemsControl.GetItemsOwner(this)?.ItemContainerGenerator.IndexFromContainer(el) ?? -1;
                 if (index >= 0)
                 {
-                    int itemsPerRow = CalculateItemsPerRow(_viewport.Width);
+                    var (itemsPerRow, _) = CalculateRowLayout(_viewport.Width);
                     int row = index / itemsPerRow;
                     double top = row * ItemHeight;
                     double bottom = top + ItemHeight;

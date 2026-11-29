@@ -210,4 +210,71 @@ namespace XtremePlayer.Converters
             throw new NotImplementedException();
         }
     }
+
+    public class RoundedClipConverter : IMultiValueConverter
+    {
+        public object? Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (values.Length < 2 ||
+                values[0] is not double w ||
+                values[1] is not double h ||
+                w <= 0 || h <= 0 ||
+                double.IsNaN(w) || double.IsNaN(h))
+            {
+                return null;
+            }
+
+            double tl = 10, tr = 10, br = 0, bl = 0;
+            if (parameter is string p)
+            {
+                var parts = p.Split(',');
+                if (parts.Length == 1 && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var uniform))
+                {
+                    tl = tr = br = bl = uniform;
+                }
+                else if (parts.Length == 4)
+                {
+                    _ = double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out tl);
+                    _ = double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out tr);
+                    _ = double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out br);
+                    _ = double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out bl);
+                }
+            }
+
+            if (tl == tr && tr == br && br == bl)
+            {
+                double ur = Math.Clamp(tl, 0, Math.Min(w, h) / 2);
+                var rect = new RectangleGeometry(new Rect(0, 0, w, h), ur, ur);
+                rect.Freeze();
+                return rect;
+            }
+
+            double maxR = Math.Min(w, h) / 2;
+            tl = Math.Clamp(tl, 0, maxR);
+            tr = Math.Clamp(tr, 0, maxR);
+            br = Math.Clamp(br, 0, maxR);
+            bl = Math.Clamp(bl, 0, maxR);
+
+            var geom = new StreamGeometry();
+            using (var ctx = geom.Open())
+            {
+                ctx.BeginFigure(new Point(tl, 0), true, true);
+                ctx.LineTo(new Point(w - tr, 0), true, false);
+                if (tr > 0) ctx.ArcTo(new Point(w, tr), new Size(tr, tr), 0, false, SweepDirection.Clockwise, true, false);
+                ctx.LineTo(new Point(w, h - br), true, false);
+                if (br > 0) ctx.ArcTo(new Point(w - br, h), new Size(br, br), 0, false, SweepDirection.Clockwise, true, false);
+                ctx.LineTo(new Point(bl, h), true, false);
+                if (bl > 0) ctx.ArcTo(new Point(0, h - bl), new Size(bl, bl), 0, false, SweepDirection.Clockwise, true, false);
+                ctx.LineTo(new Point(0, tl), true, false);
+                if (tl > 0) ctx.ArcTo(new Point(tl, 0), new Size(tl, tl), 0, false, SweepDirection.Clockwise, true, false);
+            }
+            geom.Freeze();
+            return geom;
+        }
+
+        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
+        }
+    }
 }

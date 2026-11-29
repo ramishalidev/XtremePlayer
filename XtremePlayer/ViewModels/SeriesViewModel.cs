@@ -36,6 +36,11 @@ namespace XtremePlayer.ViewModels
         private string _searchText = string.Empty;
 
         [ObservableProperty]
+        private string _selectedSort = "Recently Added";
+
+        public IReadOnlyList<string> SortOptions => MediaSortHelper.SortOptions;
+
+        [ObservableProperty]
         private bool _showDetail;
 
         [ObservableProperty]
@@ -88,9 +93,12 @@ namespace XtremePlayer.ViewModels
                 var cats = await _apiService.GetSeriesCategoriesAsync();
                 Categories.Clear();
                 Categories.Add(new Category { CategoryId = "", CategoryName = "All Series" });
-                Categories.Add(new Category { CategoryId = "favorites", CategoryName = "★ Favorites" });
+                Categories.Add(new Category { CategoryId = "favorites", CategoryName = "Favorites" });
                 foreach (var cat in cats)
+                {
+                    cat.CategoryName = cat.CategoryName.Trim();
                     Categories.Add(cat);
+                }
 
                 SelectedCategory = Categories.FirstOrDefault();
                 SetLoading(false);
@@ -151,6 +159,14 @@ namespace XtremePlayer.ViewModels
                 foreach (var s in streams)
                     s.IsFavorite = favIds.Contains(s.SeriesId);
 
+                if (_allSeries.Count > 0)
+                    Category.NormalizeAndPopulateCounts(Categories, _allSeries, s => s.CategoryId, favIds.Count);
+                else if (!string.IsNullOrEmpty(categoryId) && categoryId != "favorites")
+                {
+                    var activeCat = Categories.FirstOrDefault(c => c.CategoryId == categoryId);
+                    if (activeCat != null) activeCat.StreamCount = streams.Count;
+                }
+
                 _currentCategorySeries = streams;
                 SetLoading(false);
                 ApplyFilter();
@@ -171,12 +187,26 @@ namespace XtremePlayer.ViewModels
             ApplyFilter();
         }
 
+        partial void OnSelectedSortChanged(string value)
+        {
+            ApplyFilter();
+        }
+
         private void ApplyFilter()
         {
             var source = _currentCategorySeries;
             IEnumerable<SeriesInfo> filtered = string.IsNullOrWhiteSpace(SearchText)
                 ? source
                 : source.Where(s => s.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
+
+            filtered = MediaSortHelper.ApplySort(
+                filtered,
+                SelectedSort,
+                s => s.Name,
+                s => s.LastModified,
+                s => s.Rating5Based,
+                s => s.Rating,
+                s => s.ReleaseDate);
 
             SeriesList = new ObservableCollection<SeriesInfo>(filtered);
             IsEmpty = !IsLoading && !HasError && SeriesList.Count == 0;
@@ -264,14 +294,69 @@ namespace XtremePlayer.ViewModels
                 Episodes.Add(ep);
         }
 
+        public int CachedSeriesCount => _allSeries.Count;
+
+        public async Task OpenFavoriteSeriesAsync(int seriesId, string name, string cover)
+        {
+            if (Categories.Count == 0)
+                await LoadCategoriesAsync();
+
+            var match = _allSeries.FirstOrDefault(s => s.SeriesId == seriesId)
+                        ?? new SeriesInfo { SeriesId = seriesId, Name = name, Cover = cover };
+            await ShowSeriesDetailAsync(match);
+        }
+
         [RelayCommand]
         private void PlayEpisode(EpisodeInfo? episode)
         {
             if (episode == null) return;
             _currentEpisode = episode;
             var url = _apiService.GetSeriesStreamUrl(episode.Id, episode.ContainerExtension);
-            var title = $"{SelectedSeries?.Name} - S{episode.Season:D2}E{episode.EpisodeNum:D2} - {episode.Title}";
+            var epLabel = $"S{episode.Season:D2}E{episode.EpisodeNum:D2}";
+            var seriesTitle = SelectedSeries?.Name ?? "Series";
+            var title = $"{seriesTitle} - {epLabel} - {episode.Title}";
+            _settingsService.RecordWatchHistory(new WatchHistoryItem
+            {
+                AccountId = _accountId,
+                StreamId = SelectedSeries?.SeriesId ?? 0,
+                EpisodeId = episode.Id,
+                Name = seriesTitle,
+                Subtitle = $"{epLabel} · {episode.Title}",
+                StreamIcon = SelectedSeries?.Cover ?? string.Empty,
+                Type = "series",
+                StreamUrl = url,
+                Extension = episode.ContainerExtension
+            });
             PlayRequested?.Invoke(url, title);
+        }
+
+        public string? GetNextEpisodeTitle()
+        {
+            if (_currentEpisode == null || SeriesDetail?.Episodes == null) return null;
+
+            var currentIdx = Episodes.IndexOf(_currentEpisode);
+            if (currentIdx >= 0 && currentIdx + 1 < Episodes.Count)
+            {
+                var next = Episodes[currentIdx + 1];
+                return $"S{next.Season:D2}E{next.EpisodeNum:D2} · {next.Title}";
+            }
+
+            if (SelectedSeason != null)
+            {
+                var seasonIdx = Seasons.IndexOf(SelectedSeason);
+                if (seasonIdx >= 0 && seasonIdx + 1 < Seasons.Count)
+                {
+                    var nextSeason = Seasons[seasonIdx + 1];
+                    var key = nextSeason.SeasonNumber.ToString();
+                    if (SeriesDetail.Episodes.TryGetValue(key, out var nextEps) && nextEps.Count > 0)
+                    {
+                        var first = nextEps[0];
+                        return $"S{first.Season:D2}E{first.EpisodeNum:D2} · {first.Title}";
+                    }
+                }
+            }
+
+            return null;
         }
 
         public bool TryPlayNextEpisode()

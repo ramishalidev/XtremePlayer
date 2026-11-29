@@ -56,6 +56,12 @@ namespace XtremePlayer.Models
         [JsonIgnore]
         [ObservableProperty]
         private bool _isFavorite;
+
+        [JsonIgnore]
+        public string MetaLine => Services.MediaSortHelper.BuildMetadataSubtitle(Name, ReleaseDate, Rating);
+
+        [JsonIgnore]
+        public string Initials => VodInfo.BuildInitials(Name);
     }
 
     public class SeriesDetailInfo

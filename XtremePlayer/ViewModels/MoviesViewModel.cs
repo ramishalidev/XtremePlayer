@@ -35,6 +35,11 @@ namespace XtremePlayer.ViewModels
         private string _searchText = string.Empty;
 
         [ObservableProperty]
+        private string _selectedSort = "Recently Added";
+
+        public IReadOnlyList<string> SortOptions => MediaSortHelper.SortOptions;
+
+        [ObservableProperty]
         private bool _showDetail;
 
         [ObservableProperty]
@@ -78,9 +83,12 @@ namespace XtremePlayer.ViewModels
                 var cats = await _apiService.GetVodCategoriesAsync();
                 Categories.Clear();
                 Categories.Add(new Category { CategoryId = "", CategoryName = "All Movies" });
-                Categories.Add(new Category { CategoryId = "favorites", CategoryName = "★ Favorites" });
+                Categories.Add(new Category { CategoryId = "favorites", CategoryName = "Favorites" });
                 foreach (var cat in cats)
+                {
+                    cat.CategoryName = cat.CategoryName.Trim();
                     Categories.Add(cat);
+                }
 
                 SelectedCategory = Categories.FirstOrDefault();
                 SetLoading(false);
@@ -141,6 +149,14 @@ namespace XtremePlayer.ViewModels
                 foreach (var m in streams)
                     m.IsFavorite = favIds.Contains(m.StreamId);
 
+                if (_allMovies.Count > 0)
+                    Category.NormalizeAndPopulateCounts(Categories, _allMovies, m => m.CategoryId, favIds.Count);
+                else if (!string.IsNullOrEmpty(categoryId) && categoryId != "favorites")
+                {
+                    var activeCat = Categories.FirstOrDefault(c => c.CategoryId == categoryId);
+                    if (activeCat != null) activeCat.StreamCount = streams.Count;
+                }
+
                 _currentCategoryMovies = streams;
                 SetLoading(false);
                 ApplyFilter();
@@ -161,12 +177,26 @@ namespace XtremePlayer.ViewModels
             ApplyFilter();
         }
 
+        partial void OnSelectedSortChanged(string value)
+        {
+            ApplyFilter();
+        }
+
         private void ApplyFilter()
         {
             var source = _currentCategoryMovies;
             IEnumerable<VodInfo> filtered = string.IsNullOrWhiteSpace(SearchText)
                 ? source
                 : source.Where(m => m.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
+
+            filtered = MediaSortHelper.ApplySort(
+                filtered,
+                SelectedSort,
+                m => m.Name,
+                m => m.Added,
+                m => m.Rating5Based,
+                m => m.Rating,
+                _ => null);
 
             Movies = new ObservableCollection<VodInfo>(filtered);
             IsEmpty = !IsLoading && !HasError && Movies.Count == 0;
@@ -203,11 +233,34 @@ namespace XtremePlayer.ViewModels
             }
         }
 
+        public int CachedMovieCount => _allMovies.Count;
+
+        public async Task OpenFavoriteMovieAsync(int streamId, string name, string icon)
+        {
+            if (Categories.Count == 0)
+                await LoadCategoriesAsync();
+
+            var match = _allMovies.FirstOrDefault(m => m.StreamId == streamId)
+                        ?? new VodInfo { StreamId = streamId, Name = name, StreamIcon = icon };
+            await ShowMovieDetailAsync(match);
+        }
+
         [RelayCommand]
         private void PlayMovie(VodInfo? movie)
         {
             if (movie == null) return;
             var url = _apiService.GetVodStreamUrl(movie.StreamId, movie.ContainerExtension);
+            _settingsService.RecordWatchHistory(new WatchHistoryItem
+            {
+                AccountId = _accountId,
+                StreamId = movie.StreamId,
+                Name = movie.Name,
+                Subtitle = "Movie",
+                StreamIcon = movie.StreamIcon,
+                Type = "vod",
+                StreamUrl = url,
+                Extension = movie.ContainerExtension
+            });
             PlayRequested?.Invoke(url, movie.Name);
         }
 
@@ -229,7 +282,7 @@ namespace XtremePlayer.ViewModels
             }
             else
             {
-                _settingsService.AddFavorite(_accountId, movie.StreamId, movie.Name, movie.StreamIcon, "vod");
+                _settingsService.AddFavorite(_accountId, movie.StreamId, movie.Name, movie.StreamIcon, "vod", movie.ContainerExtension);
                 movie.IsFavorite = true;
             }
         }

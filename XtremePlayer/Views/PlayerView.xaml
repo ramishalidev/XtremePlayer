@@ -19,6 +19,17 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
+                <!-- Buffering / Connecting Overlay (below TopBar so Back button stays clickable) -->
+                <Border Grid.Row="0" Grid.RowSpan="2" Background="#66000000"
+                        IsHitTestVisible="False"
+                        Visibility="{Binding IsBuffering, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <ProgressBar Style="{StaticResource LoadingSpinner}"/>
+                        <TextBlock Text="{Binding BufferingText}" Foreground="White" FontSize="13"
+                                   FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                    </StackPanel>
+                </Border>
+
                 <!-- Top Bar Overlay -->
                 <Border Grid.Row="0" VerticalAlignment="Top" Padding="16,12"
                         Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
@@ -30,22 +41,57 @@
                     </Border.Background>
                     <Grid>
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="← Back" Style="{StaticResource GhostButton}" 
-                                    Foreground="White" Command="{Binding CloseCommand}"/>
+                            <Button Style="{StaticResource GhostButton}" Foreground="White" Command="{Binding CloseCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE72B;" FontFamily="{StaticResource IconFont}" FontSize="14"
+                                               VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Back" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                         <TextBlock Text="{Binding Title}" Foreground="White" FontSize="16" FontWeight="SemiBold"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" MaxWidth="600"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <!-- Live Channels Drawer Toggle -->
+                            <Button Style="{StaticResource IconButton}" Foreground="White"
+                                    Content="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="15"
+                                    ToolTip="Channel List (L)"
+                                    Visibility="{Binding HasLiveChannels, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                                    Command="{Binding ToggleChannelDrawerCommand}"/>
+
+                            <!-- Audio & Subtitles Picker -->
+                            <Button Style="{StaticResource IconButton}" Foreground="White"
+                                    Content="&#xED1E;" FontFamily="{StaticResource IconFont}" FontSize="15"
+                                    ToolTip="Audio &amp; Subtitles" x:Name="TracksButton"
+                                    Click="TracksButton_Click"/>
+
                             <!-- Aspect Ratio -->
-                            <Button Style="{StaticResource GhostButton}" Foreground="White" Content="⊡"
-                                    FontSize="16" ToolTip="Aspect Ratio" x:Name="AspectRatioButton"
+                            <Button Style="{StaticResource IconButton}" Foreground="White"
+                                    Content="&#xE799;" FontFamily="{StaticResource IconFont}" FontSize="15"
+                                    ToolTip="Aspect Ratio" x:Name="AspectRatioButton"
                                     Click="AspectRatioButton_Click"/>
 
                             <!-- Fullscreen -->
-                            <Button Style="{StaticResource GhostButton}" Foreground="White" Content="⛶"
-                                    FontSize="16" ToolTip="Fullscreen"
-                                    Command="{Binding ToggleFullScreenCommand}"/>
+                            <Button Style="{StaticResource IconButton}" Foreground="White"
+                                    FontFamily="{StaticResource IconFont}" FontSize="15"
+                                    ToolTip="Fullscreen (F)"
+                                    Command="{Binding ToggleFullScreenCommand}">
+                                <Button.Content>
+                                    <TextBlock FontFamily="{StaticResource IconFont}" FontSize="15">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="&#xE740;"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsFullScreen}" Value="True">
+                                                        <Setter Property="Text" Value="&#xE73F;"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Button.Content>
+                            </Button>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -66,9 +112,75 @@
 
                 <!-- LIVE indicator -->
                 <Border Grid.Row="0" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                        Margin="16,0,0,16" Background="#CCFF0000" CornerRadius="4" Padding="8,4"
+                        Margin="16,0,0,16" Background="#CCDC2626" CornerRadius="6" Padding="10,4"
                         Visibility="{Binding IsLiveStream, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
-                    <TextBlock Text="● LIVE" Foreground="White" FontSize="12" FontWeight="Bold"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="6" Height="6" Fill="White" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="LIVE" Foreground="White" FontSize="11" FontWeight="Bold"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Up Next Card (15s before episode ends) -->
+                <Border Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        Margin="0,0,20,16" MaxWidth="340"
+                        Background="#EB141925" BorderBrush="{StaticResource PrimaryBrush}" BorderThickness="1"
+                        CornerRadius="12" Padding="16,12"
+                        Visibility="{Binding ShowUpNextCard, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding UpNextCountdownText}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{StaticResource PrimaryLightBrush}"/>
+                        <TextBlock Text="{Binding NextEpisodeTitle}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="White" TextTrimming="CharacterEllipsis" Margin="0,4,0,10"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Play Now" Style="{StaticResource PrimaryButton}" Padding="14,6"
+                                    FontSize="12" Margin="0,0,8,0"
+                                    Command="{Binding PlayNextNowCommand}"/>
+                            <Button Content="Dismiss" Style="{StaticResource SecondaryButton}" Padding="12,6"
+                                    FontSize="12"
+                                    Command="{Binding DismissUpNextCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Slide-In Live Channel Drawer (press L) -->
+                <Border Grid.Row="0" Grid.RowSpan="2" HorizontalAlignment="Right" Width="280"
+                        Background="#EB0F131C" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0"
+                        Visibility="{Binding IsChannelDrawerOpen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Margin="14,14,10,10">
+                            <TextBlock Text="Channels" Style="{StaticResource SubTitleText}" VerticalAlignment="Center"/>
+                            <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right"
+                                    Content="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                    ToolTip="Close (L)" Command="{Binding ToggleChannelDrawerCommand}"/>
+                        </Grid>
+                        <ListBox Grid.Row="1" ItemsSource="{Binding LiveChannels}"
+                                 SelectedItem="{Binding CurrentLiveChannel}"
+                                 Style="{StaticResource ModernListBox}"
+                                 ItemContainerStyle="{StaticResource ModernListBoxItem}"
+                                 MouseDoubleClick="ChannelDrawer_DoubleClick"
+                                 PreviewKeyDown="ChannelDrawer_KeyDown">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="&#xE768;" FontFamily="{StaticResource IconFont}"
+                                                   FontSize="11" Foreground="{StaticResource PrimaryLightBrush}"
+                                                   VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
                 </Border>
 
                 <!-- Bottom Controls -->
@@ -111,16 +223,17 @@
 
                     <!-- Left controls -->
                     <StackPanel Orientation="Horizontal" Grid.Column="0" VerticalAlignment="Center">
-                        <Button Style="{StaticResource IconButton}" Foreground="White" FontSize="14"
-                                Command="{Binding ToggleMuteCommand}" Margin="0,0,4,0">
+                        <Button Style="{StaticResource IconButton}" Foreground="White"
+                                Command="{Binding ToggleMuteCommand}" Margin="0,0,4,0"
+                                ToolTip="Mute (M)">
                             <Button.Content>
-                                <TextBlock>
+                                <TextBlock FontFamily="{StaticResource IconFont}" FontSize="16">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
-                                            <Setter Property="Text" Value="🔊"/>
+                                            <Setter Property="Text" Value="&#xE767;"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsMuted}" Value="True">
-                                                    <Setter Property="Text" Value="🔇"/>
+                                                    <Setter Property="Text" Value="&#xE74F;"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -135,24 +248,27 @@
 
                     <!-- Center controls -->
                     <StackPanel Orientation="Horizontal" Grid.Column="1" HorizontalAlignment="Center">
-                        <Button Style="{StaticResource IconButton}" Content="⏪" Foreground="White"
-                                FontSize="18" Width="44" Height="44"
+                        <Button Style="{StaticResource IconButton}"
+                                Content="&#xE892;" FontFamily="{StaticResource IconFont}"
+                                Foreground="White" FontSize="16" Width="44" Height="44"
+                                ToolTip="Rewind 10s (Left)"
                                 Command="{Binding SeekBackwardCommand}"/>
 
                         <Button Style="{StaticResource IconButton}" Width="56" Height="56"
-                                Foreground="White" FontSize="24" Margin="12,0"
+                                Foreground="White" Margin="12,0"
+                                ToolTip="Play / Pause (Space)"
                                 Command="{Binding TogglePlayPauseCommand}">
                             <Button.Content>
-                                <TextBlock>
+                                <TextBlock FontFamily="{StaticResource IconFont}" FontSize="22">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
-                                            <Setter Property="Text" Value="⏸"/>
+                                            <Setter Property="Text" Value="&#xE769;"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsPlaying}" Value="False">
-                                                    <Setter Property="Text" Value="▶"/>
+                                                    <Setter Property="Text" Value="&#xE768;"/>
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsPaused}" Value="True">
-                                                    <Setter Property="Text" Value="▶"/>
+                                                    <Setter Property="Text" Value="&#xE768;"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -161,15 +277,19 @@
                             </Button.Content>
                         </Button>
 
-                        <Button Style="{StaticResource IconButton}" Content="⏩" Foreground="White"
-                                FontSize="18" Width="44" Height="44"
+                        <Button Style="{StaticResource IconButton}"
+                                Content="&#xE893;" FontFamily="{StaticResource IconFont}"
+                                Foreground="White" FontSize="16" Width="44" Height="44"
+                                ToolTip="Forward 10s (Right)"
                                 Command="{Binding SeekForwardCommand}"/>
                     </StackPanel>
 
                     <!-- Right controls -->
                     <StackPanel Orientation="Horizontal" Grid.Column="2" HorizontalAlignment="Right">
-                        <Button Style="{StaticResource IconButton}" Content="■" Foreground="White"
-                                FontSize="14" Command="{Binding StopCommand}"/>
+                        <Button Style="{StaticResource IconButton}"
+                                Content="&#xE71A;" FontFamily="{StaticResource IconFont}"
+                                Foreground="White" FontSize="14"
+                                ToolTip="Stop" Command="{Binding StopCommand}"/>
                     </StackPanel>
                 </Grid>
             </StackPanel>

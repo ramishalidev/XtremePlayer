@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -11,6 +12,7 @@ namespace XtremePlayer.Views
     public partial class PlayerView : UserControl
     {
         private readonly DispatcherTimer _hideControlsTimer;
+        private PlayerViewModel? _subscribedVm;
 
         public PlayerView()
         {
@@ -22,7 +24,7 @@ namespace XtremePlayer.Views
             };
             _hideControlsTimer.Tick += (_, _) =>
             {
-                if (DataContext is PlayerViewModel pvm && pvm.IsPlaying)
+                if (DataContext is PlayerViewModel pvm && pvm.IsPlaying && !pvm.IsChannelDrawerOpen)
                 {
                     pvm.ShowControls = false;
                 }
@@ -37,16 +39,37 @@ namespace XtremePlayer.Views
 
         private void AttachMediaPlayer()
         {
-            if (DataContext is PlayerViewModel vm && vm.MediaPlayer != null)
+            if (DataContext is PlayerViewModel vm)
             {
-                if (!ReferenceEquals(VideoView.MediaPlayer, vm.MediaPlayer))
+                if (!ReferenceEquals(_subscribedVm, vm))
+                {
+                    if (_subscribedVm != null)
+                        _subscribedVm.PropertyChanged -= ViewModel_PropertyChanged;
+                    _subscribedVm = vm;
+                    _subscribedVm.PropertyChanged += ViewModel_PropertyChanged;
+                }
+
+                if (vm.MediaPlayer != null && !ReferenceEquals(VideoView.MediaPlayer, vm.MediaPlayer))
                 {
                     VideoView.MediaPlayer = vm.MediaPlayer;
                 }
             }
             else
             {
+                if (_subscribedVm != null)
+                {
+                    _subscribedVm.PropertyChanged -= ViewModel_PropertyChanged;
+                    _subscribedVm = null;
+                }
                 VideoView.MediaPlayer = null;
+            }
+        }
+
+        private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(PlayerViewModel.MediaPlayer))
+            {
+                AttachMediaPlayer();
             }
         }
 
@@ -89,6 +112,11 @@ namespace XtremePlayer.Views
         private void PlayerView_Unloaded(object sender, RoutedEventArgs e)
         {
             _hideControlsTimer.Stop();
+            if (_subscribedVm != null)
+            {
+                _subscribedVm.PropertyChanged -= ViewModel_PropertyChanged;
+                _subscribedVm = null;
+            }
             VideoView.MediaPlayer = null;
         }
 
@@ -188,6 +216,83 @@ namespace XtremePlayer.Views
             }
 
             menu.IsOpen = true;
+        }
+
+        private void TracksButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is not PlayerViewModel vm) return;
+
+            var menu = new ContextMenu
+            {
+                PlacementTarget = TracksButton,
+                Placement = PlacementMode.Bottom
+            };
+
+            var audioTracks = vm.GetAudioTracks();
+            var audioHeader = new MenuItem { Header = "Audio Tracks", IsEnabled = false };
+            menu.Items.Add(audioHeader);
+            if (audioTracks.Count == 0)
+            {
+                menu.Items.Add(new MenuItem { Header = "  (None)", IsEnabled = false });
+            }
+            else
+            {
+                foreach (var (id, name, isCurrent) in audioTracks)
+                {
+                    var item = new MenuItem
+                    {
+                        Header = isCurrent ? $"✓ {name}" : $"   {name}",
+                        Foreground = isCurrent ? Brushes.White : (TryFindResource("TextSecondaryBrush") as Brush ?? Brushes.LightGray)
+                    };
+                    var tid = id;
+                    item.Click += (_, _) => vm.SetAudioTrack(tid);
+                    menu.Items.Add(item);
+                }
+            }
+
+            menu.Items.Add(new Separator());
+
+            var subTracks = vm.GetSubtitleTracks();
+            var subHeader = new MenuItem { Header = "Subtitles", IsEnabled = false };
+            menu.Items.Add(subHeader);
+            if (subTracks.Count == 0)
+            {
+                menu.Items.Add(new MenuItem { Header = "  (None)", IsEnabled = false });
+            }
+            else
+            {
+                foreach (var (id, name, isCurrent) in subTracks)
+                {
+                    var item = new MenuItem
+                    {
+                        Header = isCurrent ? $"✓ {name}" : $"   {name}",
+                        Foreground = isCurrent ? Brushes.White : (TryFindResource("TextSecondaryBrush") as Brush ?? Brushes.LightGray)
+                    };
+                    var sid = id;
+                    item.Click += (_, _) => vm.SetSubtitleTrack(sid);
+                    menu.Items.Add(item);
+                }
+            }
+
+            menu.IsOpen = true;
+        }
+
+        private void ChannelDrawer_DoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (DataContext is PlayerViewModel vm && (sender as ListBox)?.SelectedItem is Models.Channel ch)
+            {
+                vm.SelectDrawerChannelCommand.Execute(ch);
+                e.Handled = true;
+            }
+        }
+
+        private void ChannelDrawer_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && DataContext is PlayerViewModel vm && (sender as ListBox)?.SelectedItem is Models.Channel ch)
+            {
+                vm.SelectDrawerChannelCommand.Execute(ch);
+                e.Handled = true;
+            }
         }
     }
 }

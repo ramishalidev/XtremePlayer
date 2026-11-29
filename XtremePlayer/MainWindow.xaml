@@ -75,7 +75,7 @@
         <!-- Main App Shell -->
         <Grid Visibility="{Binding IsLoggedIn, Converter={StaticResource BoolToVisibility}}">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="240"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
@@ -83,6 +83,16 @@
             <Border Grid.Column="0" Background="{StaticResource SidebarBrush}"
                     BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0"
                     Visibility="{Binding IsPlayerVisible, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Width" Value="240"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
+                                <Setter Property="Width" Value="68"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -91,16 +101,22 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Logo -->
-                    <Border Grid.Row="0" Padding="20,22,20,18">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Logo + Hamburger Toggle -->
+                    <Grid Grid.Row="0" Margin="14,18,12,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                    Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
                             <Border Width="34" Height="34" CornerRadius="10"
-                                    Background="{StaticResource PrimaryGradientBrush}" Margin="0,0,12,0">
+                                    Background="{StaticResource PrimaryGradientBrush}" Margin="4,0,12,0">
                                 <Path Data="M13,2 L4,14 L11,14 L9,22 L20,10 L13,10 Z"
                                       Fill="White" Stretch="Uniform" Width="18" Height="18"/>
                             </Border>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="XTREME" FontSize="19" FontWeight="Bold" 
+                                <TextBlock Text="XTREME" FontSize="18" FontWeight="Bold" 
                                            Foreground="{StaticResource TextPrimaryBrush}"
                                            FontFamily="Segoe UI"/>
                                 <TextBlock Text="I P T V   P L A Y E R" FontSize="9" 
@@ -108,57 +124,101 @@
                                            FontFamily="Segoe UI" Margin="0,1,0,0"/>
                             </StackPanel>
                         </StackPanel>
-                    </Border>
+
+                        <Button Grid.Column="1" Style="{StaticResource IconButton}"
+                                Content="&#xE700;" FontFamily="{StaticResource IconFont}" FontSize="15"
+                                ToolTip="Toggle Sidebar"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Command="{Binding ToggleSidebarCommand}"/>
+                    </Grid>
 
                     <!-- Divider -->
-                    <Border Grid.Row="1" Height="1" Background="{StaticResource BorderBrush}" Margin="16,0"/>
+                    <Border Grid.Row="1" Height="1" Background="{StaticResource BorderBrush}" Margin="14,0"/>
 
                     <!-- Navigation -->
                     <StackPanel Grid.Row="2" Margin="0,12,0,0">
                         <RadioButton x:Name="NavDashboard" Style="{StaticResource NavButton}" 
-                                     Content="Dashboard" Tag="&#xE80F;" IsChecked="True"
+                                     Content="Dashboard" Tag="&#xE80F;" ToolTip="Dashboard (1)" IsChecked="True"
                                      Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavLiveTV" Style="{StaticResource NavButton}" 
-                                     Content="Live TV" Tag="&#xE7F4;"
+                                     Content="Live TV" Tag="&#xE7F4;" ToolTip="Live TV (2)"
                                      Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavMovies" Style="{StaticResource NavButton}" 
-                                     Content="Movies" Tag="&#xE8B2;"
+                                     Content="Movies" Tag="&#xE8B2;" ToolTip="Movies (3)"
                                      Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavSeries" Style="{StaticResource NavButton}" 
-                                     Content="TV Series" Tag="&#xE93C;"
+                                     Content="TV Series" Tag="&#xE93C;" ToolTip="TV Series (4)"
                                      Checked="Nav_Checked"/>
 
-                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="24,12"/>
+                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="16,12"/>
 
                         <RadioButton x:Name="NavFavorites" Style="{StaticResource NavButton}" 
-                                     Content="Favorites" Tag="&#xE734;"
+                                     Content="Favorites" Tag="&#xE734;" ToolTip="Favorites (5)"
                                      Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}" 
-                                     Content="Settings" Tag="&#xE713;"
+                                     Content="Settings" Tag="&#xE713;" ToolTip="Settings"
                                      Checked="Nav_Checked"/>
                     </StackPanel>
 
-                    <!-- User Info -->
-                    <Border Grid.Row="3" Padding="14" Margin="10,0,10,10" 
-                            Background="{StaticResource CardBrush}"
-                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                            CornerRadius="10">
+                    <!-- Interactive User Card Menu -->
+                    <Border Grid.Row="3" Padding="10" Margin="8,0,8,10" CornerRadius="10"
+                            BorderThickness="1" Cursor="Hand"
+                            ToolTip="Account options"
+                            MouseLeftButtonUp="UserCard_Click">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource HoverBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Border.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Account Info" Click="UserMenu_AccountInfo_Click">
+                                    <MenuItem.Icon>
+                                        <TextBlock Text="&#xE77B;" FontFamily="{StaticResource IconFont}" FontSize="13"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Switch Playlist" Click="UserMenu_SwitchPlaylist_Click">
+                                    <MenuItem.Icon>
+                                        <TextBlock Text="&#xE8AB;" FontFamily="{StaticResource IconFont}" FontSize="13"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <Separator Background="{StaticResource BorderBrush}" Margin="6,3"/>
+                                <MenuItem Header="Logout" Foreground="{StaticResource ErrorBrush}" Click="UserMenu_Logout_Click">
+                                    <MenuItem.Icon>
+                                        <TextBlock Text="&#xF3B1;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                                   Foreground="{StaticResource ErrorBrush}"/>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </Border.ContextMenu>
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="36"/>
+                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Width="32" Height="32" CornerRadius="16" 
-                                    Background="{StaticResource PrimaryBrush}">
+                            <Border Width="32" Height="32" CornerRadius="16"
+                                    Background="{StaticResource PrimaryBrush}" HorizontalAlignment="Center">
                                 <TextBlock Text="&#xE77B;" FontFamily="{StaticResource IconFont}" FontSize="14"
                                            Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
-                            <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="1" Margin="8,0,4,0" VerticalAlignment="Center"
+                                        Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
                                 <TextBlock Text="{Binding CurrentAccount.Name}" FontSize="12" FontWeight="SemiBold"
                                            Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding CurrentAccount.UserInfo.Status}" FontSize="10"
                                            Foreground="{StaticResource TextMutedBrush}"/>
                             </StackPanel>
+                            <TextBlock Grid.Column="2" Text="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                                       Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"
+                                       Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}"/>
                         </Grid>
                     </Border>
                 </Grid>
@@ -182,6 +242,10 @@
                 <!-- Series -->
                 <views:SeriesView x:Name="SeriesViewControl"
                     Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource PageVisibility}, ConverterParameter=Series, FallbackValue=Collapsed}"/>
+
+                <!-- Favorites -->
+                <views:FavoritesView x:Name="FavoritesViewControl"
+                    Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource PageVisibility}, ConverterParameter=Favorites, FallbackValue=Collapsed}"/>
 
                 <!-- Settings -->
                 <views:SettingsView x:Name="SettingsViewControl"

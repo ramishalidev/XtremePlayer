@@ -45,7 +45,14 @@ namespace XtremePlayer.ViewModels
         private bool _showEpg;
 
         [ObservableProperty]
+        private bool _isEpgVisible;
+
+        [ObservableProperty]
         private bool _isEmpty;
+
+        private bool? _manualEpgState;
+
+        public bool IsEpgAvailable => ShowEpg && !_apiService.IsM3uMode;
 
         public event Action<string, string>? PlayRequested; // streamUrl, channelName
 
@@ -60,8 +67,35 @@ namespace XtremePlayer.ViewModels
         public void RefreshSettings()
         {
             ShowEpg = _settingsService.Settings.ShowEpg;
-            if (SelectedChannel != null && ShowEpg)
+            OnPropertyChanged(nameof(IsEpgAvailable));
+            UpdateEpgVisibility();
+            if (SelectedChannel != null && IsEpgAvailable)
                 _ = LoadEpgAsync(SelectedChannel.StreamId);
+        }
+
+        partial void OnShowEpgChanged(bool value)
+        {
+            OnPropertyChanged(nameof(IsEpgAvailable));
+            UpdateEpgVisibility();
+        }
+
+        [RelayCommand]
+        private void ToggleEpgPanel()
+        {
+            if (!IsEpgAvailable) return;
+            _manualEpgState = !IsEpgVisible;
+            UpdateEpgVisibility();
+        }
+
+        private void UpdateEpgVisibility()
+        {
+            if (!IsEpgAvailable)
+            {
+                IsEpgVisible = false;
+                return;
+            }
+
+            IsEpgVisible = _manualEpgState ?? (EpgListings.Count > 0 || CurrentEpg != null);
         }
 
         public void RefreshFavoriteFlags()
@@ -102,15 +136,20 @@ namespace XtremePlayer.ViewModels
         [RelayCommand]
         public async Task LoadCategoriesAsync()
         {
+            OnPropertyChanged(nameof(IsEpgAvailable));
+            UpdateEpgVisibility();
             SetLoading(true, "Loading categories...");
             try
             {
                 var cats = await _apiService.GetLiveCategoriesAsync();
                 Categories.Clear();
                 Categories.Add(new Category { CategoryId = "", CategoryName = "All Channels" });
-                Categories.Add(new Category { CategoryId = "favorites", CategoryName = "★ Favorites" });
+                Categories.Add(new Category { CategoryId = "favorites", CategoryName = "Favorites" });
                 foreach (var cat in cats)
+                {
+                    cat.CategoryName = cat.CategoryName.Trim();
                     Categories.Add(cat);
+                }
 
                 var targetId = _pendingCategoryId;
                 _pendingCategoryId = null;
@@ -169,8 +208,25 @@ namespace XtremePlayer.ViewModels
 
                 if (cts.Token.IsCancellationRequested) return;
 
+                var catNames = Categories
+                    .Where(c => !string.IsNullOrEmpty(c.CategoryId) && c.CategoryId != "favorites")
+                    .GroupBy(c => c.CategoryId)
+                    .ToDictionary(g => g.Key, g => g.First().CategoryName);
+
                 foreach (var ch in streams)
+                {
                     ch.IsFavorite = favIds.Contains(ch.StreamId);
+                    if (string.IsNullOrEmpty(ch.CategoryName) && catNames.TryGetValue(ch.CategoryId, out var cName))
+                        ch.CategoryName = cName;
+                }
+
+                if (_allChannels.Count > 0)
+                    Category.NormalizeAndPopulateCounts(Categories, _allChannels, c => c.CategoryId, favIds.Count);
+                else if (!string.IsNullOrEmpty(categoryId) && categoryId != "favorites")
+                {
+                    var activeCat = Categories.FirstOrDefault(c => c.CategoryId == categoryId);
+                    if (activeCat != null) activeCat.StreamCount = streams.Count;
+                }
 
                 _currentCategoryChannels = streams;
                 SetLoading(false);
@@ -205,7 +261,11 @@ namespace XtremePlayer.ViewModels
 
         partial void OnSelectedChannelChanged(Channel? value)
         {
-            if (value != null && ShowEpg)
+            // Clear a manual "show" peek when switching channels; keep an explicit "hide"
+            if (_manualEpgState == true)
+                _manualEpgState = null;
+
+            if (value != null && IsEpgAvailable)
             {
                 _ = LoadEpgAsync(value.StreamId);
             }
@@ -215,6 +275,7 @@ namespace XtremePlayer.ViewModels
                 EpgListings.Clear();
                 CurrentEpg = null;
                 NextEpg = null;
+                UpdateEpgVisibility();
             }
         }
 
@@ -228,6 +289,7 @@ namespace XtremePlayer.ViewModels
             EpgListings.Clear();
             CurrentEpg = null;
             NextEpg = null;
+            UpdateEpgVisibility();
 
             try
             {
@@ -243,6 +305,12 @@ namespace XtremePlayer.ViewModels
                     EpgListings = new ObservableCollection<EpgListing>(epg.Listings);
                     CurrentEpg = epg.Listings.FirstOrDefault(l => l.IsCurrentlyPlaying);
                     NextEpg = epg.Listings.FirstOrDefault(l => l.StartTimestamp > (CurrentEpg?.StopTimestamp ?? 0));
+
+                    if (SelectedChannel != null && SelectedChannel.StreamId == streamId)
+                    {
+                        SelectedChannel.NowPlayingTitle = CurrentEpg?.Title ?? string.Empty;
+                        SelectedChannel.NowPlayingProgress = (CurrentEpg?.Progress ?? 0) * 100.0;
+                    }
                 }
             }
             catch (OperationCanceledException)
@@ -253,7 +321,14 @@ namespace XtremePlayer.ViewModels
             {
                 // EPG is optional, don't show error
             }
+            finally
+            {
+                if (!cts.Token.IsCancellationRequested)
+                    UpdateEpgVisibility();
+            }
         }
+
+        public int CachedChannelCount => _allChannels.Count;
 
         [RelayCommand]
         private void PlayChannel(Channel? channel)
@@ -261,6 +336,17 @@ namespace XtremePlayer.ViewModels
             if (channel == null) return;
             var format = _settingsService.Settings.DefaultVideoFormat;
             var url = _apiService.GetLiveStreamUrl(channel.StreamId, format);
+            _settingsService.RecordWatchHistory(new WatchHistoryItem
+            {
+                AccountId = _accountId,
+                StreamId = channel.StreamId,
+                Name = channel.Name,
+                Subtitle = "Live TV",
+                StreamIcon = channel.StreamIcon,
+                Type = "live",
+                StreamUrl = url,
+                Extension = format
+            });
             PlayRequested?.Invoke(url, channel.Name);
         }
 
