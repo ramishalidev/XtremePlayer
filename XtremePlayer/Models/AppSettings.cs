@@ -26,6 +26,7 @@ namespace XtremePlayer.Models
         public string Theme { get; set; } = "Dark";
         public string EpgTimeshiftHours { get; set; } = "0";
         public bool ShowEpg { get; set; } = true;
+        public bool AllowInsecureSsl { get; set; } = false;
     }
 
     public class FavoriteItem

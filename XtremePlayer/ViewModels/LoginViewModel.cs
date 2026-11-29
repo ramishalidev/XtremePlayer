@@ -33,11 +33,15 @@ namespace XtremePlayer.ViewModels
         [ObservableProperty]
         private bool _showAddNew = true;
 
+        [ObservableProperty]
+        private bool _allowInsecureSsl;
+
         public LoginViewModel(XtreamApiService apiService, SettingsService settingsService, Action<UserAccount> onLoginSuccess)
         {
             _apiService = apiService;
             _settingsService = settingsService;
             _onLoginSuccess = onLoginSuccess;
+            _allowInsecureSsl = settingsService.Settings.AllowInsecureSsl;
 
             LoadSavedAccounts();
         }
@@ -72,27 +76,33 @@ namespace XtremePlayer.ViewModels
                     Password = Password
                 };
 
+                _settingsService.Settings.AllowInsecureSsl = AllowInsecureSsl;
+                _apiService.SetAllowInsecureSsl(AllowInsecureSsl);
                 _apiService.SetCredentials(credentials);
                 var authResponse = await _apiService.AuthenticateAsync();
 
                 if (authResponse?.UserInfo?.Auth == 1)
                 {
+                    var displayName = string.IsNullOrWhiteSpace(PlaylistName) ? credentials.Username : PlaylistName.Trim();
                     var account = new UserAccount
                     {
-                        Name = string.IsNullOrWhiteSpace(PlaylistName) ? Username : PlaylistName,
+                        Name = displayName,
                         Credentials = credentials,
                         UserInfo = authResponse.UserInfo,
                         ServerInfo = authResponse.ServerInfo,
                         LastLoginAt = DateTime.Now
                     };
 
-                    // Check if account already exists
+                    // Check if account already exists (match normalized BaseUrl + Username)
                     var existing = _settingsService.Settings.Accounts
-                        .Find(a => a.Credentials.Server == credentials.Server &&
-                                   a.Credentials.Username == credentials.Username);
+                        .Find(a => string.Equals(a.Credentials.BaseUrl, credentials.BaseUrl, StringComparison.OrdinalIgnoreCase) &&
+                                   string.Equals(a.Credentials.Username, credentials.Username, StringComparison.Ordinal));
 
                     if (existing != null)
                     {
+                        if (!string.IsNullOrWhiteSpace(PlaylistName))
+                            existing.Name = displayName;
+                        existing.Credentials = credentials;
                         existing.UserInfo = authResponse.UserInfo;
                         existing.ServerInfo = authResponse.ServerInfo;
                         existing.LastLoginAt = DateTime.Now;
@@ -105,6 +115,7 @@ namespace XtremePlayer.ViewModels
                     }
 
                     _settingsService.SelectAccount(account.Id);
+                    Password = string.Empty;
                     SetLoading(false);
                     _onLoginSuccess(account);
                 }
@@ -128,6 +139,8 @@ namespace XtremePlayer.ViewModels
 
             try
             {
+                _settingsService.Settings.AllowInsecureSsl = AllowInsecureSsl;
+                _apiService.SetAllowInsecureSsl(AllowInsecureSsl);
                 _apiService.SetCredentials(SelectedAccount.Credentials);
                 var authResponse = await _apiService.AuthenticateAsync();
 

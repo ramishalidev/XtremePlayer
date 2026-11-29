@@ -39,7 +39,9 @@ namespace XtremePlayer.Converters
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            bool isNull = value == null || (value is string s && string.IsNullOrEmpty(s));
+            bool isNull = value == null ||
+                          (value is string s && string.IsNullOrEmpty(s)) ||
+                          (value is int count && count == 0);
             if (parameter?.ToString() == "Inverse")
                 isNull = !isNull;
             return isNull ? Visibility.Collapsed : Visibility.Visible;
@@ -87,7 +89,7 @@ namespace XtremePlayer.Converters
         {
             if (value is double rating)
             {
-                int stars = (int)Math.Round(rating);
+                int stars = Math.Clamp((int)Math.Round(rating), 0, 5);
                 return new string('★', stars) + new string('☆', 5 - stars);
             }
             return "☆☆☆☆☆";
@@ -114,11 +116,19 @@ namespace XtremePlayer.Converters
 
     public class FavoriteColorConverter : IValueConverter
     {
+        private static readonly SolidColorBrush FavoriteBrush = CreateFrozenBrush(Color.FromRgb(255, 193, 7));
+        private static readonly SolidColorBrush DefaultBrush = CreateFrozenBrush(Color.FromRgb(150, 150, 150));
+
+        private static SolidColorBrush CreateFrozenBrush(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
+        }
+
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            return value is bool b && b
-                ? new SolidColorBrush(Color.FromRgb(255, 193, 7))
-                : new SolidColorBrush(Color.FromRgb(150, 150, 150));
+            return value is bool b && b ? FavoriteBrush : DefaultBrush;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

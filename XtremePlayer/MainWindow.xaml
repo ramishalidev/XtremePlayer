@@ -129,7 +129,7 @@
             <!-- Player (full area when visible) -->
             <Grid Grid.Column="0" Grid.ColumnSpan="2"
                   Visibility="{Binding IsPlayerVisible, Converter={StaticResource BoolToVisibility}}">
-                <views:PlayerView x:Name="PlayerViewControl"/>
+                <views:PlayerView x:Name="PlayerViewControl" DataContext="{Binding PlayerVM}"/>
             </Grid>
         </Grid>
     </Grid>

@@ -50,13 +50,15 @@ namespace XtremePlayer
                 }
             };
 
+            // Setup child ViewModels for both manual and auto-login
+            _viewModel.LoggedIn += SetupViewModels;
+
             _viewModel.Initialize();
         }
 
         private void OnLoginSuccess(UserAccount account)
         {
             _viewModel.OnLoginSuccess(account);
-            SetupViewModels(account);
         }
 
         private void SetupViewModels(UserAccount account)
@@ -80,11 +82,22 @@ namespace XtremePlayer
 
             // Series
             var seriesVm = new SeriesViewModel(_viewModel.ApiService, _viewModel.SettingsService, account.Id);
-            seriesVm.PlayRequested += (url, name) => _viewModel.PlayStream(url, name);
+            seriesVm.PlayRequested += (url, name) => _viewModel.PlayStream(url, name, () => seriesVm.TryPlayNextEpisode());
             SeriesViewControl.DataContext = seriesVm;
 
             // Settings
             var settingsVm = new SettingsViewModel(_viewModel.SettingsService, account);
+            settingsVm.SettingsSaved += () =>
+            {
+                _viewModel.ApplySettings();
+                liveTvVm.RefreshSettings();
+            };
+            settingsVm.FavoritesCleared += () =>
+            {
+                liveTvVm.RefreshFavoriteFlags();
+                moviesVm.RefreshFavoriteFlags();
+                seriesVm.RefreshFavoriteFlags();
+            };
             settingsVm.LogoutRequested += () =>
             {
                 _isInitialized = false;
@@ -93,27 +106,28 @@ namespace XtremePlayer
                     _viewModel.ApiService,
                     _viewModel.SettingsService,
                     OnLoginSuccess);
+                LoginViewControl.ClearPassword();
                 LoginViewControl.DataContext = loginVm;
             };
             SettingsViewControl.DataContext = settingsVm;
-
-            // Player
-            if (_viewModel.PlayerVM != null)
-            {
-                PlayerViewControl.DataContext = _viewModel.PlayerVM;
-            }
+            NavDashboard.IsChecked = true;
         }
 
         private void NavigateToPage(string page)
         {
+            if (_viewModel == null) return;
             _viewModel.NavigateTo(page);
 
             // Load data when first visiting
             switch (page)
             {
                 case "LiveTV":
-                    if (LiveTvViewControl.DataContext is LiveTvViewModel liveTv && liveTv.Categories.Count == 0)
-                        _ = liveTv.LoadCategoriesAsync();
+                    if (LiveTvViewControl.DataContext is LiveTvViewModel liveTv)
+                    {
+                        liveTv.RefreshSettings();
+                        if (liveTv.Categories.Count == 0)
+                            _ = liveTv.LoadCategoriesAsync();
+                    }
                     NavLiveTV.IsChecked = true;
                     break;
                 case "Movies":
@@ -133,11 +147,11 @@ namespace XtremePlayer
                     NavSettings.IsChecked = true;
                     break;
                 case "Favorites":
-                    // Navigate to Live TV with favorites selected
+                    // Navigate to Live TV with favorites category selected
                     if (LiveTvViewControl.DataContext is LiveTvViewModel liveTvFav)
                     {
-                        if (liveTvFav.Categories.Count == 0)
-                            _ = liveTvFav.LoadCategoriesAsync();
+                        liveTvFav.RefreshSettings();
+                        liveTvFav.SelectFavoritesCategory();
                     }
                     _viewModel.NavigateTo("LiveTV");
                     NavFavorites.IsChecked = true;
@@ -147,6 +161,8 @@ namespace XtremePlayer
 
         private void Nav_Checked(object sender, RoutedEventArgs e)
         {
+            if (_viewModel == null) return;
+
             if (sender is RadioButton rb)
             {
                 var page = rb.Name switch

@@ -128,9 +128,15 @@
 
                         <TextBlock Text="Password *" Style="{StaticResource CaptionText}" Margin="0,0,0,6"/>
                         <PasswordBox x:Name="PasswordBox" Style="{StaticResource ModernPasswordBox}" 
-                                     PasswordChanged="PasswordBox_PasswordChanged" Margin="0,0,0,24"/>
+                                     PasswordChanged="PasswordBox_PasswordChanged" Margin="0,0,0,12"/>
+
+                        <CheckBox Content="Allow self-signed SSL certificates"
+                                  IsChecked="{Binding AllowInsecureSsl}"
+                                  Style="{StaticResource ModernCheckBox}"
+                                  Margin="0,0,0,20"/>
 
                         <Button Content="LOGIN" Style="{StaticResource PrimaryButton}" 
+                                IsDefault="True"
                                 HorizontalAlignment="Stretch" Command="{Binding LoginCommand}"/>
                     </StackPanel>
                 </StackPanel>

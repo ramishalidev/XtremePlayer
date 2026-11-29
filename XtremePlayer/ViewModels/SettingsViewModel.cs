@@ -1,3 +1,4 @@
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using XtremePlayer.Models;
@@ -28,6 +29,12 @@ namespace XtremePlayer.ViewModels
         private string _epgTimeshiftHours;
 
         [ObservableProperty]
+        private bool _allowInsecureSsl;
+
+        [ObservableProperty]
+        private string? _statusMessage;
+
+        [ObservableProperty]
         private string _accountName = string.Empty;
 
         [ObservableProperty]
@@ -37,6 +44,8 @@ namespace XtremePlayer.ViewModels
         private string _serverUrl = string.Empty;
 
         public event Action? LogoutRequested;
+        public event Action? SettingsSaved;
+        public event Action? FavoritesCleared;
 
         public SettingsViewModel(SettingsService settingsService, UserAccount account)
         {
@@ -48,6 +57,7 @@ namespace XtremePlayer.ViewModels
             _hardwareAcceleration = settingsService.Settings.HardwareAcceleration;
             _showEpg = settingsService.Settings.ShowEpg;
             _epgTimeshiftHours = settingsService.Settings.EpgTimeshiftHours;
+            _allowInsecureSsl = settingsService.Settings.AllowInsecureSsl;
 
             AccountName = account.Name;
             AccountStatus = account.UserInfo?.Status ?? "Unknown";
@@ -63,7 +73,10 @@ namespace XtremePlayer.ViewModels
             _settingsService.Settings.HardwareAcceleration = HardwareAcceleration;
             _settingsService.Settings.ShowEpg = ShowEpg;
             _settingsService.Settings.EpgTimeshiftHours = EpgTimeshiftHours;
+            _settingsService.Settings.AllowInsecureSsl = AllowInsecureSsl;
             _settingsService.Save();
+            StatusMessage = "Settings saved.";
+            SettingsSaved?.Invoke();
         }
 
         [RelayCommand]
@@ -77,9 +90,19 @@ namespace XtremePlayer.ViewModels
         [RelayCommand]
         private void ClearFavorites()
         {
+            var result = MessageBox.Show(
+                "Are you sure you want to clear all favorites for this account?",
+                "Clear Favorites",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (result != MessageBoxResult.Yes) return;
+
             var accountId = _settingsService.Settings.SelectedAccountId;
             _settingsService.Settings.Favorites.RemoveAll(f => f.AccountId == accountId);
             _settingsService.Save();
+            StatusMessage = "All favorites cleared.";
+            FavoritesCleared?.Invoke();
         }
     }
 }

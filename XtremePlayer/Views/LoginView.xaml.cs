@@ -13,6 +13,11 @@ namespace XtremePlayer.Views
             InitializeComponent();
         }
 
+        public void ClearPassword()
+        {
+            PasswordBox.Clear();
+        }
+
         private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
         {
             if (DataContext is LoginViewModel vm)

@@ -12,6 +12,10 @@ namespace XtremePlayer.ViewModels
         private readonly SettingsService _settingsService;
         private readonly string _accountId;
         private List<Channel> _allChannels = new();
+        private List<Channel> _currentCategoryChannels = new();
+        private CancellationTokenSource? _loadCts;
+        private CancellationTokenSource? _epgCts;
+        private string? _pendingCategoryId;
 
         [ObservableProperty]
         private ObservableCollection<Category> _categories = new();
@@ -37,6 +41,9 @@ namespace XtremePlayer.ViewModels
         [ObservableProperty]
         private EpgListing? _nextEpg;
 
+        [ObservableProperty]
+        private bool _showEpg;
+
         public event Action<string, string>? PlayRequested; // streamUrl, channelName
 
         public LiveTvViewModel(XtreamApiService apiService, SettingsService settingsService, string accountId)
@@ -44,6 +51,41 @@ namespace XtremePlayer.ViewModels
             _apiService = apiService;
             _settingsService = settingsService;
             _accountId = accountId;
+            _showEpg = settingsService.Settings.ShowEpg;
+        }
+
+        public void RefreshSettings()
+        {
+            ShowEpg = _settingsService.Settings.ShowEpg;
+            if (SelectedChannel != null && ShowEpg)
+                _ = LoadEpgAsync(SelectedChannel.StreamId);
+        }
+
+        public void RefreshFavoriteFlags()
+        {
+            var favIds = _settingsService.GetFavorites(_accountId, "live").Select(f => f.StreamId).ToHashSet();
+            foreach (var ch in _allChannels)
+                ch.IsFavorite = favIds.Contains(ch.StreamId);
+            foreach (var ch in Channels)
+                ch.IsFavorite = favIds.Contains(ch.StreamId);
+
+            if (SelectedCategory?.CategoryId == "favorites")
+                _ = LoadChannelsAsync("favorites");
+        }
+
+        public void SelectFavoritesCategory()
+        {
+            var favCat = Categories.FirstOrDefault(c => c.CategoryId == "favorites");
+            if (favCat != null)
+            {
+                SelectedCategory = favCat;
+            }
+            else
+            {
+                _pendingCategoryId = "favorites";
+                if (Categories.Count == 0)
+                    _ = LoadCategoriesAsync();
+            }
         }
 
         [RelayCommand]
@@ -59,7 +101,11 @@ namespace XtremePlayer.ViewModels
                 foreach (var cat in cats)
                     Categories.Add(cat);
 
-                SelectedCategory = Categories.FirstOrDefault();
+                var targetId = _pendingCategoryId;
+                _pendingCategoryId = null;
+                SelectedCategory = targetId != null
+                    ? Categories.FirstOrDefault(c => c.CategoryId == targetId) ?? Categories.FirstOrDefault()
+                    : Categories.FirstOrDefault();
                 SetLoading(false);
             }
             catch (Exception ex)
@@ -76,101 +122,119 @@ namespace XtremePlayer.ViewModels
 
         private async Task LoadChannelsAsync(string categoryId)
         {
+            _loadCts?.Cancel();
+            _loadCts?.Dispose();
+            var cts = new CancellationTokenSource();
+            _loadCts = cts;
+
             SetLoading(true, "Loading channels...");
             try
             {
+                var favIds = _settingsService.GetFavorites(_accountId, "live")
+                    .Select(f => f.StreamId)
+                    .ToHashSet();
+
+                List<Channel> streams;
                 if (categoryId == "favorites")
                 {
-                    var favs = _settingsService.GetFavorites(_accountId, "live");
                     if (_allChannels.Count == 0)
-                        _allChannels = await _apiService.GetLiveStreamsAsync();
+                        _allChannels = await _apiService.GetLiveStreamsAsync(null, cts.Token);
 
-                    var favChannels = _allChannels
-                        .Where(c => favs.Any(f => f.StreamId == c.StreamId))
+                    streams = _allChannels
+                        .Where(c => favIds.Contains(c.StreamId))
                         .ToList();
-
-                    Channels.Clear();
-                    foreach (var ch in favChannels)
-                    {
-                        ch.IsFavorite = true;
-                        Channels.Add(ch);
-                    }
+                }
+                else if (string.IsNullOrEmpty(categoryId))
+                {
+                    if (_allChannels.Count == 0)
+                        _allChannels = await _apiService.GetLiveStreamsAsync(null, cts.Token);
+                    streams = _allChannels;
                 }
                 else
                 {
-                    List<Channel> streams;
-                    if (string.IsNullOrEmpty(categoryId))
-                    {
-                        if (_allChannels.Count == 0)
-                            _allChannels = await _apiService.GetLiveStreamsAsync();
-                        streams = _allChannels;
-                    }
-                    else
-                    {
-                        streams = await _apiService.GetLiveStreamsAsync(categoryId);
-                    }
-
-                    Channels.Clear();
-                    foreach (var ch in streams)
-                    {
-                        ch.IsFavorite = _settingsService.IsFavorite(_accountId, ch.StreamId, "live");
-                        Channels.Add(ch);
-                    }
+                    streams = await _apiService.GetLiveStreamsAsync(categoryId, cts.Token);
                 }
+
+                if (cts.Token.IsCancellationRequested) return;
+
+                foreach (var ch in streams)
+                    ch.IsFavorite = favIds.Contains(ch.StreamId);
+
+                _currentCategoryChannels = streams;
+                ApplyFilter();
                 SetLoading(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded by a newer category selection
             }
             catch (Exception ex)
             {
-                SetError($"Failed to load channels: {ex.Message}");
+                if (!cts.Token.IsCancellationRequested)
+                    SetError($"Failed to load channels: {ex.Message}");
             }
         }
 
         partial void OnSearchTextChanged(string value)
         {
-            FilterChannels();
+            ApplyFilter();
         }
 
-        private void FilterChannels()
+        private void ApplyFilter()
         {
-            if (string.IsNullOrWhiteSpace(SearchText))
-            {
-                if (SelectedCategory != null)
-                    _ = LoadChannelsAsync(SelectedCategory.CategoryId);
-                return;
-            }
+            var source = _currentCategoryChannels;
+            IEnumerable<Channel> filtered = string.IsNullOrWhiteSpace(SearchText)
+                ? source
+                : source.Where(c => c.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
 
-            var filtered = _allChannels
-                .Where(c => c.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-
-            Channels.Clear();
-            foreach (var ch in filtered)
-            {
-                ch.IsFavorite = _settingsService.IsFavorite(_accountId, ch.StreamId, "live");
-                Channels.Add(ch);
-            }
+            Channels = new ObservableCollection<Channel>(filtered);
         }
 
         partial void OnSelectedChannelChanged(Channel? value)
         {
-            if (value != null)
+            if (value != null && ShowEpg)
+            {
                 _ = LoadEpgAsync(value.StreamId);
+            }
+            else
+            {
+                _epgCts?.Cancel();
+                EpgListings.Clear();
+                CurrentEpg = null;
+                NextEpg = null;
+            }
         }
 
         private async Task LoadEpgAsync(int streamId)
         {
+            _epgCts?.Cancel();
+            _epgCts?.Dispose();
+            var cts = new CancellationTokenSource();
+            _epgCts = cts;
+
+            EpgListings.Clear();
+            CurrentEpg = null;
+            NextEpg = null;
+
             try
             {
-                var epg = await _apiService.GetEpgAsync(streamId);
-                EpgListings.Clear();
+                var epg = await _apiService.GetEpgAsync(streamId, cancellationToken: cts.Token);
+                if (cts.Token.IsCancellationRequested) return;
+
                 if (epg?.Listings != null)
                 {
+                    _ = int.TryParse(_settingsService.Settings.EpgTimeshiftHours, out var timeshiftHours);
                     foreach (var listing in epg.Listings)
-                        EpgListings.Add(listing);
+                        listing.TimeshiftHours = timeshiftHours;
 
+                    EpgListings = new ObservableCollection<EpgListing>(epg.Listings);
                     CurrentEpg = epg.Listings.FirstOrDefault(l => l.IsCurrentlyPlaying);
                     NextEpg = epg.Listings.FirstOrDefault(l => l.StartTimestamp > (CurrentEpg?.StopTimestamp ?? 0));
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded by a newer channel selection
             }
             catch
             {
@@ -182,7 +246,8 @@ namespace XtremePlayer.ViewModels
         private void PlayChannel(Channel? channel)
         {
             if (channel == null) return;
-            var url = _apiService.GetLiveStreamUrl(channel.StreamId);
+            var format = _settingsService.Settings.DefaultVideoFormat;
+            var url = _apiService.GetLiveStreamUrl(channel.StreamId, format);
             PlayRequested?.Invoke(url, channel.Name);
         }
 
@@ -195,19 +260,17 @@ namespace XtremePlayer.ViewModels
             {
                 _settingsService.RemoveFavorite(_accountId, channel.StreamId, "live");
                 channel.IsFavorite = false;
+
+                if (SelectedCategory?.CategoryId == "favorites")
+                {
+                    _currentCategoryChannels.Remove(channel);
+                    Channels.Remove(channel);
+                }
             }
             else
             {
                 _settingsService.AddFavorite(_accountId, channel.StreamId, channel.Name, channel.StreamIcon, "live");
                 channel.IsFavorite = true;
-            }
-
-            // Refresh the item in the collection
-            var idx = Channels.IndexOf(channel);
-            if (idx >= 0)
-            {
-                Channels.RemoveAt(idx);
-                Channels.Insert(idx, channel);
             }
         }
     }

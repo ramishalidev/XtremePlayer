@@ -5,74 +5,74 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
              mc:Ignorable="d"
-             d:DesignHeight="700" d:DesignWidth="1200"
-             MouseMove="PlayerView_MouseMove"
-             MouseDoubleClick="PlayerView_MouseDoubleClick">
+             d:DesignHeight="700" d:DesignWidth="1200">
 
     <Grid Background="Black">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+        <!-- VLC Video View (overlays nested inside VideoView to prevent WPF HwndHost airspace issues) -->
+        <vlc:VideoView x:Name="VideoView" Background="Black">
+            <Grid Background="Transparent"
+                  MouseMove="PlayerView_MouseMove"
+                  MouseDoubleClick="PlayerView_MouseDoubleClick">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-        <!-- VLC Video View -->
-        <vlc:VideoView x:Name="VideoView" Grid.Row="0" Background="Black"/>
+                <!-- Top Bar Overlay -->
+                <Border Grid.Row="0" VerticalAlignment="Top" Padding="16,12"
+                        Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#CC000000" Offset="0"/>
+                            <GradientStop Color="#00000000" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="← Back" Style="{StaticResource GhostButton}" 
+                                    Foreground="White" Command="{Binding CloseCommand}"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Title}" Foreground="White" FontSize="16" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="600"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <!-- Aspect Ratio -->
+                            <Button Style="{StaticResource GhostButton}" Foreground="White" Content="⊡"
+                                    FontSize="16" ToolTip="Aspect Ratio" x:Name="AspectRatioButton"
+                                    Click="AspectRatioButton_Click"/>
 
-        <!-- Top Bar Overlay -->
-        <Border Grid.Row="0" VerticalAlignment="Top" Padding="16,12"
-                Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Color="#CC000000" Offset="0"/>
-                    <GradientStop Color="#00000000" Offset="1"/>
-                </LinearGradientBrush>
-            </Border.Background>
-            <Grid>
-                <StackPanel Orientation="Horizontal">
-                    <Button Content="← Back" Style="{StaticResource GhostButton}" 
-                            Foreground="White" Command="{Binding CloseCommand}"/>
-                </StackPanel>
-                <TextBlock Text="{Binding Title}" Foreground="White" FontSize="16" FontWeight="SemiBold"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" MaxWidth="600"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <!-- Aspect Ratio -->
-                    <Button Style="{StaticResource GhostButton}" Foreground="White" Content="⊡"
-                            FontSize="16" ToolTip="Aspect Ratio" x:Name="AspectRatioButton"
-                            Click="AspectRatioButton_Click"/>
+                            <!-- Fullscreen -->
+                            <Button Style="{StaticResource GhostButton}" Foreground="White" Content="⛶"
+                                    FontSize="16" ToolTip="Fullscreen"
+                                    Command="{Binding ToggleFullScreenCommand}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
-                    <!-- Fullscreen -->
-                    <Button Style="{StaticResource GhostButton}" Foreground="White" Content="⛶"
-                            FontSize="16" ToolTip="Fullscreen"
-                            Command="{Binding ToggleFullScreenCommand}"/>
-                </StackPanel>
-            </Grid>
-        </Border>
+                <!-- Error Overlay -->
+                <Border Grid.Row="0" Grid.RowSpan="2" Background="#CC000000" 
+                        Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="⚠" FontSize="48" Foreground="{StaticResource ErrorBrush}" 
+                                   HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource ErrorBrush}" 
+                                   FontSize="14" HorizontalAlignment="Center" Margin="0,12,0,0"
+                                   TextWrapping="Wrap" MaxWidth="400" TextAlignment="Center"/>
+                        <Button Content="Close" Style="{StaticResource PrimaryButton}" 
+                                Margin="0,20,0,0" Command="{Binding CloseCommand}"/>
+                    </StackPanel>
+                </Border>
 
-        <!-- Error Overlay -->
-        <Border Grid.Row="0" Background="#CC000000" 
-                Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock Text="⚠" FontSize="48" Foreground="{StaticResource ErrorBrush}" 
-                           HorizontalAlignment="Center"/>
-                <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource ErrorBrush}" 
-                           FontSize="14" HorizontalAlignment="Center" Margin="0,12,0,0"
-                           TextWrapping="Wrap" MaxWidth="400" TextAlignment="Center"/>
-                <Button Content="Close" Style="{StaticResource PrimaryButton}" 
-                        Margin="0,20,0,0" Command="{Binding CloseCommand}"/>
-            </StackPanel>
-        </Border>
+                <!-- LIVE indicator -->
+                <Border Grid.Row="0" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        Margin="16,0,0,16" Background="#CCFF0000" CornerRadius="4" Padding="8,4"
+                        Visibility="{Binding IsLiveStream, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="● LIVE" Foreground="White" FontSize="12" FontWeight="Bold"/>
+                </Border>
 
-        <!-- LIVE indicator -->
-        <Border Grid.Row="0" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                Margin="16,0,0,80" Background="#CCFF0000" CornerRadius="4" Padding="8,4"
-                Visibility="{Binding IsLiveStream, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock Text="● LIVE" Foreground="White" FontSize="12" FontWeight="Bold"/>
-        </Border>
-
-        <!-- Bottom Controls -->
-        <Border Grid.Row="1" Padding="16,8,16,16"
-                Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
+                <!-- Bottom Controls -->
+                <Border Grid.Row="1" Padding="16,8,16,16"
+                        Visibility="{Binding ShowControls, Converter={StaticResource BoolToVisibility}}">
             <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                     <GradientStop Color="#00000000" Offset="0"/>
@@ -171,5 +171,7 @@
                 </Grid>
             </StackPanel>
         </Border>
+            </Grid>
+        </vlc:VideoView>
     </Grid>
 </UserControl>

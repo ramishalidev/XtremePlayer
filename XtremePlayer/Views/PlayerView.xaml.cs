@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using XtremePlayer.ViewModels;
 
@@ -9,21 +10,11 @@ namespace XtremePlayer.Views
 {
     public partial class PlayerView : UserControl
     {
-        private DispatcherTimer? _hideControlsTimer;
+        private readonly DispatcherTimer _hideControlsTimer;
 
         public PlayerView()
         {
             InitializeComponent();
-            Loaded += PlayerView_Loaded;
-            Unloaded += PlayerView_Unloaded;
-        }
-
-        private void PlayerView_Loaded(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is PlayerViewModel vm && vm.MediaPlayer != null)
-            {
-                VideoView.MediaPlayer = vm.MediaPlayer;
-            }
 
             _hideControlsTimer = new DispatcherTimer
             {
@@ -37,11 +28,59 @@ namespace XtremePlayer.Views
                 }
                 _hideControlsTimer.Stop();
             };
+
+            Loaded += PlayerView_Loaded;
+            Unloaded += PlayerView_Unloaded;
+            DataContextChanged += PlayerView_DataContextChanged;
+            IsVisibleChanged += PlayerView_IsVisibleChanged;
+        }
+
+        private void AttachMediaPlayer()
+        {
+            if (DataContext is PlayerViewModel vm && vm.MediaPlayer != null)
+            {
+                if (!ReferenceEquals(VideoView.MediaPlayer, vm.MediaPlayer))
+                {
+                    VideoView.MediaPlayer = vm.MediaPlayer;
+                }
+            }
+            else
+            {
+                VideoView.MediaPlayer = null;
+            }
+        }
+
+        private void PlayerView_Loaded(object sender, RoutedEventArgs e)
+        {
+            AttachMediaPlayer();
+        }
+
+        private void PlayerView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            AttachMediaPlayer();
+        }
+
+        private void PlayerView_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (IsVisible)
+            {
+                AttachMediaPlayer();
+                if (DataContext is PlayerViewModel vm)
+                {
+                    vm.ShowControls = true;
+                    _hideControlsTimer.Stop();
+                    _hideControlsTimer.Start();
+                }
+            }
+            else
+            {
+                _hideControlsTimer.Stop();
+            }
         }
 
         private void PlayerView_Unloaded(object sender, RoutedEventArgs e)
         {
-            _hideControlsTimer?.Stop();
+            _hideControlsTimer.Stop();
             VideoView.MediaPlayer = null;
         }
 
@@ -50,17 +89,34 @@ namespace XtremePlayer.Views
             if (DataContext is PlayerViewModel vm)
             {
                 vm.ShowControls = true;
-                _hideControlsTimer?.Stop();
-                _hideControlsTimer?.Start();
+                _hideControlsTimer.Stop();
+                _hideControlsTimer.Start();
             }
         }
 
         private void PlayerView_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
+            if (e.OriginalSource is DependencyObject source &&
+                (IsInsideControl<ButtonBase>(source) || IsInsideControl<Slider>(source)))
+            {
+                return;
+            }
+
             if (DataContext is PlayerViewModel vm)
             {
                 vm.ToggleFullScreenCommand.Execute(null);
             }
+        }
+
+        private static bool IsInsideControl<T>(DependencyObject element) where T : DependencyObject
+        {
+            DependencyObject? current = element;
+            while (current != null)
+            {
+                if (current is T) return true;
+                current = VisualTreeHelper.GetParent(current);
+            }
+            return false;
         }
 
         private void ProgressSlider_MouseUp(object sender, MouseButtonEventArgs e)
@@ -75,15 +131,17 @@ namespace XtremePlayer.Views
         {
             var menu = new ContextMenu
             {
-                Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x16, 0x21, 0x3E)),
-                BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2A, 0x2A, 0x4A)),
-                Foreground = System.Windows.Media.Brushes.White
+                Background = new SolidColorBrush(Color.FromRgb(0x16, 0x21, 0x3E)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(0x2A, 0x2A, 0x4A)),
+                Foreground = Brushes.White,
+                PlacementTarget = AspectRatioButton,
+                Placement = PlacementMode.Bottom
             };
 
-            var ratios = new[] { ("Default", ""), ("16:9", "16:9"), ("4:3", "4:3"), ("1:1", "1:1"), ("16:10", "16:10"), ("Fill", "Fill") };
+            var ratios = new[] { ("Default", ""), ("16:9", "16:9"), ("4:3", "4:3"), ("1:1", "1:1"), ("16:10", "16:10"), ("21:9", "21:9") };
             foreach (var (name, ratio) in ratios)
             {
-                var item = new MenuItem { Header = name, Foreground = System.Windows.Media.Brushes.White };
+                var item = new MenuItem { Header = name, Foreground = Brushes.White };
                 var r = ratio;
                 item.Click += (_, _) =>
                 {

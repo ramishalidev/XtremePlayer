@@ -1,8 +1,9 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using Newtonsoft.Json;
 
 namespace XtremePlayer.Models
 {
-    public class Channel
+    public partial class Channel : ObservableObject
     {
         [JsonProperty("num")]
         public int Num { get; set; }
@@ -40,6 +41,8 @@ namespace XtremePlayer.Models
         [JsonProperty("tv_archive_duration")]
         public int TvArchiveDuration { get; set; }
 
-        public bool IsFavorite { get; set; }
+        [JsonIgnore]
+        [ObservableProperty]
+        private bool _isFavorite;
     }
 }
