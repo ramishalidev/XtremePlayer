@@ -44,9 +44,6 @@
             <Border Background="{StaticResource SurfaceBrush}"
                     BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                     CornerRadius="16" Padding="36" Margin="0,24">
-                <Border.Effect>
-                    <DropShadowEffect Color="Black" BlurRadius="30" ShadowDepth="6" Opacity="0.45"/>
-                </Border.Effect>
                 <Grid>
                     <!-- Loading overlay -->
                     <Border Background="{StaticResource OverlayScrimBrush}" CornerRadius="16" 

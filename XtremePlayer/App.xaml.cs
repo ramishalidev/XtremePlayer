@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Windows;
 using XtremePlayer.Services;
 
@@ -5,9 +6,14 @@ namespace XtremePlayer
 {
     public partial class App : Application
     {
+        private Mutex? _instanceMutex;
+
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+
+            // Signal Inno Setup when the application is running so upgrades can close it cleanly
+            _instanceMutex = new Mutex(false, "XtremePlayerSingleInstanceMutex");
 
             DispatcherUnhandledException += (_, args) =>
             {
@@ -31,6 +37,13 @@ namespace XtremePlayer
                 SettingsService.LogError("TaskScheduler.UnobservedTaskException", args.Exception);
                 args.SetObserved();
             };
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            _instanceMutex?.Dispose();
+            _instanceMutex = null;
+            base.OnExit(e);
         }
     }
 }

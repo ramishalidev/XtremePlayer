@@ -50,14 +50,27 @@ namespace XtremePlayer.Views
             }
         }
 
+        private void WakeControls()
+        {
+            if (DataContext is PlayerViewModel vm)
+            {
+                if (!vm.ShowControls)
+                    vm.ShowControls = true;
+                _hideControlsTimer.Stop();
+                _hideControlsTimer.Start();
+            }
+        }
+
         private void PlayerView_Loaded(object sender, RoutedEventArgs e)
         {
             AttachMediaPlayer();
+            WakeControls();
         }
 
         private void PlayerView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
             AttachMediaPlayer();
+            WakeControls();
         }
 
         private void PlayerView_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -65,12 +78,7 @@ namespace XtremePlayer.Views
             if (IsVisible)
             {
                 AttachMediaPlayer();
-                if (DataContext is PlayerViewModel vm)
-                {
-                    vm.ShowControls = true;
-                    _hideControlsTimer.Stop();
-                    _hideControlsTimer.Start();
-                }
+                WakeControls();
             }
             else
             {
@@ -86,16 +94,24 @@ namespace XtremePlayer.Views
 
         private void PlayerView_MouseMove(object sender, MouseEventArgs e)
         {
-            if (DataContext is PlayerViewModel vm)
+            WakeControls();
+        }
+
+        private void PlayerView_MouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            WakeControls();
+            if (DataContext is PlayerViewModel vm &&
+                !(e.OriginalSource is DependencyObject source && IsInsideControl<Slider>(source)))
             {
-                vm.ShowControls = true;
-                _hideControlsTimer.Stop();
-                _hideControlsTimer.Start();
+                vm.Volume = Math.Clamp(vm.Volume + (e.Delta > 0 ? 5 : -5), 0, 100);
+                e.Handled = true;
             }
         }
 
         private void PlayerView_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            WakeControls();
+
             if (e.ClickCount != 2) return;
 
             if (e.OriginalSource is DependencyObject source &&

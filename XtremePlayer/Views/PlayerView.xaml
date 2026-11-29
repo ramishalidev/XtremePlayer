@@ -8,11 +8,12 @@
              d:DesignHeight="700" d:DesignWidth="1200">
 
     <Grid Background="Black">
-        <!-- VLC Video View (overlays nested inside VideoView to prevent WPF HwndHost airspace issues) -->
+        <!-- VLC Video View (overlays nested inside VideoView; #01000000 ensures Win32 layered hit-testing) -->
         <vlc:VideoView x:Name="VideoView" Background="Black">
-            <Grid Background="Transparent"
-                  MouseMove="PlayerView_MouseMove"
-                  MouseLeftButtonDown="PlayerView_MouseLeftButtonDown">
+            <Grid Background="#01000000"
+                  PreviewMouseMove="PlayerView_MouseMove"
+                  PreviewMouseWheel="PlayerView_MouseWheel"
+                  PreviewMouseLeftButtonDown="PlayerView_MouseLeftButtonDown">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
