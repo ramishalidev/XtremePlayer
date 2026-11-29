@@ -69,7 +69,11 @@ namespace XtremePlayer.ViewModels
         {
             try
             {
-                _apiService.SetCredentials(account.Credentials);
+                if (account.IsM3u)
+                    _apiService.SetM3uSource(account.M3uSource);
+                else
+                    _apiService.SetCredentials(account.Credentials);
+
                 var auth = await _apiService.AuthenticateAsync();
                 if (auth?.UserInfo?.Auth == 1)
                 {

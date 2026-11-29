@@ -7,19 +7,70 @@
         xmlns:vm="clr-namespace:XtremePlayer.ViewModels"
         mc:Ignorable="d"
         Title="{Binding WindowTitle}" 
+        Icon="Assets/app.ico"
         Height="800" Width="1280"
         MinHeight="600" MinWidth="960"
         WindowStartupLocation="CenterScreen"
         WindowStyle="SingleBorderWindow"
         Background="{StaticResource BackgroundBrush}"
+        SourceInitialized="Window_SourceInitialized"
+        StateChanged="Window_StateChanged"
         Loaded="Window_Loaded"
         Closing="Window_Closing"
         KeyDown="Window_KeyDown">
 
-    <Grid>
+    <WindowChrome.WindowChrome>
+        <WindowChrome x:Name="AppWindowChrome"
+                      CaptionHeight="38"
+                      ResizeBorderThickness="6"
+                      CornerRadius="0"
+                      GlassFrameThickness="1"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Border x:Name="RootBorder" Background="{StaticResource BackgroundBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Custom Dark Title Bar -->
+            <Border x:Name="TitleBar" Grid.Row="0" Height="38" Background="#0A0A14"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                        <Border Width="18" Height="18" CornerRadius="5" Background="{StaticResource PrimaryGradientBrush}"
+                                Margin="0,0,10,0">
+                            <Path Data="M13,2 L4,14 L11,14 L9,22 L20,10 L13,10 Z"
+                                  Fill="White" Stretch="Uniform" Width="10" Height="10"/>
+                        </Border>
+                        <TextBlock Text="{Binding WindowTitle}" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button Style="{StaticResource TitleBarButton}" Content="&#xE921;"
+                                ToolTip="Minimize" Click="Minimize_Click"/>
+                        <Button x:Name="MaxRestoreButton" Style="{StaticResource TitleBarButton}" Content="&#xE922;"
+                                ToolTip="Maximize" Click="MaxRestore_Click"/>
+                        <Button Style="{StaticResource TitleBarCloseButton}" Content="&#xE8BB;"
+                                ToolTip="Close" Click="Close_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Window Body -->
+            <Grid Grid.Row="1">
         <!-- Login View -->
         <views:LoginView x:Name="LoginViewControl" 
-                         Visibility="{Binding IsLoggedIn, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}"/>
+                         Visibility="{Binding DataContext.IsLoggedIn, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse, FallbackValue=Visible}"/>
 
         <!-- Main App Shell -->
         <Grid Visibility="{Binding IsLoggedIn, Converter={StaticResource BoolToVisibility}}">
@@ -40,14 +91,21 @@
                     </Grid.RowDefinitions>
 
                     <!-- Logo -->
-                    <Border Grid.Row="0" Padding="20,24,20,20">
-                        <StackPanel>
-                            <TextBlock Text="⚡ XTREME" FontSize="22" FontWeight="Bold" 
-                                       Foreground="{StaticResource TextPrimaryBrush}"
-                                       FontFamily="Segoe UI"/>
-                            <TextBlock Text="I P T V   P L A Y E R" FontSize="10" 
-                                       Foreground="{StaticResource PrimaryLightBrush}"
-                                       FontFamily="Segoe UI" Margin="0,2,0,0"/>
+                    <Border Grid.Row="0" Padding="20,22,20,18">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="34" Height="34" CornerRadius="10"
+                                    Background="{StaticResource PrimaryGradientBrush}" Margin="0,0,12,0">
+                                <Path Data="M13,2 L4,14 L11,14 L9,22 L20,10 L13,10 Z"
+                                      Fill="White" Stretch="Uniform" Width="18" Height="18"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="XTREME" FontSize="19" FontWeight="Bold" 
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           FontFamily="Segoe UI"/>
+                                <TextBlock Text="I P T V   P L A Y E R" FontSize="9" 
+                                           Foreground="{StaticResource PrimaryLightBrush}"
+                                           FontFamily="Segoe UI" Margin="0,1,0,0"/>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -108,23 +166,23 @@
                   Visibility="{Binding IsPlayerVisible, Converter={StaticResource BoolToVisibility}, ConverterParameter=Inverse}">
                 <!-- Dashboard -->
                 <views:DashboardView x:Name="DashboardViewControl"
-                    Visibility="{Binding CurrentPage, Converter={StaticResource PageVisibility}, ConverterParameter=Dashboard}"/>
+                    Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource PageVisibility}, ConverterParameter=Dashboard, FallbackValue=Collapsed}"/>
 
                 <!-- Live TV -->
                 <views:LiveTvView x:Name="LiveTvViewControl"
-                    Visibility="{Binding CurrentPage, Converter={StaticResource PageVisibility}, ConverterParameter=LiveTV}"/>
+                    Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource PageVisibility}, ConverterParameter=LiveTV, FallbackValue=Collapsed}"/>
 
                 <!-- Movies -->
                 <views:MoviesView x:Name="MoviesViewControl"
-                    Visibility="{Binding CurrentPage, Converter={StaticResource PageVisibility}, ConverterParameter=Movies}"/>
+                    Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource PageVisibility}, ConverterParameter=Movies, FallbackValue=Collapsed}"/>
 
                 <!-- Series -->
                 <views:SeriesView x:Name="SeriesViewControl"
-                    Visibility="{Binding CurrentPage, Converter={StaticResource PageVisibility}, ConverterParameter=Series}"/>
+                    Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource PageVisibility}, ConverterParameter=Series, FallbackValue=Collapsed}"/>
 
                 <!-- Settings -->
                 <views:SettingsView x:Name="SettingsViewControl"
-                    Visibility="{Binding CurrentPage, Converter={StaticResource PageVisibility}, ConverterParameter=Settings}"/>
+                    Visibility="{Binding DataContext.CurrentPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource PageVisibility}, ConverterParameter=Settings, FallbackValue=Collapsed}"/>
             </Grid>
 
             <!-- Player (mounted only when visible to avoid LibVLC VideoView ghost foreground window) -->
@@ -138,5 +196,7 @@
                 </ContentControl.Resources>
             </ContentControl>
         </Grid>
-    </Grid>
+            </Grid>
+        </Grid>
+    </Border>
 </Window>

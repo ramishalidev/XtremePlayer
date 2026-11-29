@@ -61,7 +61,7 @@ namespace XtremePlayer.ViewModels
 
             AccountName = account.Name;
             AccountStatus = account.UserInfo?.Status ?? "Unknown";
-            ServerUrl = account.Credentials.Server;
+            ServerUrl = account.IsM3u ? account.M3uSource : account.Credentials.Server;
         }
 
         [RelayCommand]
