@@ -1,62 +1,73 @@
 # XtremePlayer
 
-A modern WPF-based IPTV player application built with .NET for streaming live TV, movies, and series from Xtream API-compatible sources.
+A modern WPF-based IPTV player for Windows built with **.NET 10 LTS** and **LibVLCSharp**, designed for streaming Live TV, Movies (VOD), and TV Series from Xtream Codes API-compatible sources.
 
 ## Features
 
-- **Live TV Streaming** - Browse and watch live television channels
-- **Movies & Series** - Stream on-demand content including movies and TV series
-- **EPG Information** - Electronic Program Guide with show information and schedules
-- **Multi-Account Support** - Manage multiple Xtream API credentials
-- **User-Friendly Dashboard** - Organized interface for easy navigation
-- **Dark Theme** - Modern dark theme for comfortable viewing
-- **Settings Management** - Configure application preferences and credentials
+- **Live TV Streaming** — Browse categorized live channels with fast search, virtualized lists, and stream format selection (`.ts` / `.m3u8`)
+- **Movies & TV Series** — Virtualized poster grids with async downscaled image caching, metadata overlays, seasons/episodes browser, and optional auto-play next episode
+- **Electronic Program Guide (EPG)** — Automatic Base64 UTF-8 decoding, live progress tracking, and configurable EPG timeshift offset
+- **Multi-Account Support** — Save and switch between multiple Xtream API playlists with Windows DPAPI-encrypted password storage
+- **Built-in LibVLC Player** — Hardware-accelerated playback, aspect ratio switching, seek bar, volume/mute controls, and fullscreen mode
+- **Keyboard Shortcuts (Player)** — `Space` (Play/Pause), `Left`/`Right` (Seek ±10s), `Up`/`Down` (Volume ±5%), `M` (Mute), `F` / `F11` (Fullscreen), `Esc` (Exit Fullscreen / Close)
+- **Dark Theme** — Modern dark WPF theme with custom controls and responsive modals
 
 ## Requirements
 
-- Windows 7 or later
-- .NET Framework 4.7.2 or higher
-- Internet connection for streaming
-- Valid Xtream API compatible IPTV server credentials
+- Windows 10 or Windows 11 (x64)
+- [.NET 10.0 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (not required when installing via the self-contained Windows Setup installer)
+- [.NET 10.0 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (for building from source)
+- Valid Xtream API-compatible IPTV server credentials
 
-## Building the Project
+## Building & Testing
 
-1. Clone or download the project
-2. Open `XtremePlayer.sln` in Visual Studio
-3. Restore NuGet packages
-4. Build the solution (Ctrl+Shift+B)
-5. Run the application (F5)
+```powershell
+# Restore dependencies
+dotnet restore XtremePlayer.sln
+
+# Build solution
+dotnet build XtremePlayer.sln --configuration Release --no-restore
+
+# Run unit tests
+dotnet test XtremePlayer.sln --configuration Release --no-build
+
+# Publish self-contained Windows x64 build
+dotnet publish XtremePlayer/XtremePlayer.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64
+```
+
+You can also open `XtremePlayer.sln` in Visual Studio 2022/2026 and press `F5` to run.
+
+## Automated Releases (GitHub Actions)
+
+This repository includes two workflows:
+- **Build & Test** (`.github/workflows/build.yml`) — Builds Debug & Release configurations and runs `XtremePlayer.Tests` on pushes and pull requests.
+- **Release Installer** (`.github/workflows/release.yml`) — Builds a self-contained `win-x64` Windows installer (`XtremePlayer-Setup-v<version>.exe` via Inno Setup 6) and portable archive (`XtremePlayer-Portable-win-x64-v<version>.zip`), then publishes them automatically to GitHub Releases.
+
+To trigger an automated release:
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+Or run the **Release Installer** workflow manually from the GitHub **Actions** tab (`workflow_dispatch`).
 
 ## Project Structure
 
+```text
+XtremeIP-TV-Player/
+├── .github/workflows/       - CI build, test, and auto-release installer workflows
+├── installer/               - Inno Setup 6 script (XtremePlayer.iss)
+├── XtremePlayer/
+│   ├── Assets/              - Application icon and image assets
+│   ├── Controls/            - Custom WPF panels (VirtualizingWrapPanel)
+│   ├── Converters/          - Value converters, TextBoxHelper, and async ImageHelper
+│   ├── Models/              - Xtream API & app settings models
+│   ├── Services/            - XtreamApiService, SettingsService, DpapiHelper, JSON converters
+│   ├── Themes/              - DarkTheme.xaml resource dictionary
+│   ├── ViewModels/          - MVVM ViewModels (CommunityToolkit.Mvvm)
+│   └── Views/               - WPF XAML views and code-behind
+└── XtremePlayer.Tests/      - xUnit unit tests
 ```
-XtremePlayer/
-├── Views/           - XAML view files and code-behind
-├── ViewModels/      - MVVM view model classes
-├── Models/          - Data models
-├── Services/        - Business logic and API services
-├── Converters/      - Value converters for data binding
-├── Themes/          - XAML theme definitions
-└── Assets/          - Application resources
-```
-
-## Usage
-
-1. Launch the application
-2. Enter your Xtream API server credentials on the Login page
-3. Browse Live TV, Movies, or Series
-4. Click on any channel or title to play
-5. Manage settings and credentials from the Settings page
-
-## Dependencies
-
-- Xtream API-compatible IPTV server
-- WPF (.NET Framework)
 
 ## License
 
-This project is provided as-is for personal use.
-
-## Support
-
-For issues or questions, please refer to the Xtream API documentation for server setup and configuration.
+See [LICENSE](LICENSE) for license details.

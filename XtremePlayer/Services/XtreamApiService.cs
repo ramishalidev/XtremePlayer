@@ -11,7 +11,7 @@ namespace XtremePlayer.Services
     {
         private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-        private static readonly JsonSerializerSettings JsonSettings = new()
+        internal static readonly JsonSerializerSettings JsonSettings = new()
         {
             NullValueHandling = NullValueHandling.Ignore,
             Converters = new List<JsonConverter>
