@@ -12,7 +12,7 @@
         <vlc:VideoView x:Name="VideoView" Background="Black">
             <Grid Background="Transparent"
                   MouseMove="PlayerView_MouseMove"
-                  MouseDoubleClick="PlayerView_MouseDoubleClick">
+                  MouseLeftButtonDown="PlayerView_MouseLeftButtonDown">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>

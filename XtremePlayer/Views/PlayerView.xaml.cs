@@ -94,8 +94,10 @@ namespace XtremePlayer.Views
             }
         }
 
-        private void PlayerView_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        private void PlayerView_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            if (e.ClickCount != 2) return;
+
             if (e.OriginalSource is DependencyObject source &&
                 (IsInsideControl<ButtonBase>(source) || IsInsideControl<Slider>(source)))
             {
@@ -105,6 +107,7 @@ namespace XtremePlayer.Views
             if (DataContext is PlayerViewModel vm)
             {
                 vm.ToggleFullScreenCommand.Execute(null);
+                e.Handled = true;
             }
         }
 
