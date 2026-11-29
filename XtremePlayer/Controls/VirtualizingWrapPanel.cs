@@ -144,9 +144,10 @@ namespace XtremePlayer.Controls
 
             int itemsPerRow = CalculateItemsPerRow(finalSize.Width);
 
-            foreach (UIElement child in InternalChildren)
+            for (int i = 0; i < InternalChildren.Count; i++)
             {
-                int index = generator.IndexFromContainer(child);
+                UIElement child = InternalChildren[i];
+                int index = generator.IndexFromGeneratorPosition(new GeneratorPosition(i, 0));
                 if (index < 0) continue;
 
                 int row = index / itemsPerRow;
@@ -210,7 +211,7 @@ namespace XtremePlayer.Controls
         {
             if (visual is UIElement el)
             {
-                int index = ItemContainerGenerator?.IndexFromContainer(el) ?? -1;
+                int index = ItemsControl.GetItemsOwner(this)?.ItemContainerGenerator.IndexFromContainer(el) ?? -1;
                 if (index >= 0)
                 {
                     int itemsPerRow = CalculateItemsPerRow(_viewport.Width);
