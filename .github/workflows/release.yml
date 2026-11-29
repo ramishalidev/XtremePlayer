@@ -2,6 +2,8 @@ name: Release Installer
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
   workflow_dispatch:
@@ -29,9 +31,14 @@ jobs:
         if ("${{ github.event_name }}" -eq "workflow_dispatch") {
           $ver = "${{ inputs.version }}".TrimStart('v')
           $tag = "v$ver"
-        } else {
+        } elseif ("${{ github.ref_type }}" -eq "tag") {
           $tag = "${{ github.ref_name }}"
           $ver = $tag.TrimStart('v')
+        } else {
+          [xml]$csproj = Get-Content "XtremePlayer/XtremePlayer.csproj"
+          $ver = ($csproj.Project.PropertyGroup.Version | Select-Object -First 1).Trim()
+          if ([string]::IsNullOrWhiteSpace($ver)) { $ver = "1.0.0" }
+          $tag = "v$ver"
         }
         "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
         "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
@@ -79,6 +86,7 @@ jobs:
           "/DPublishDir=..\publish\win-x64" `
           "/DOutputDir=..\dist" `
           "installer\XtremePlayer.iss"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     - name: Upload release artifacts (workflow run)
       uses: actions/upload-artifact@v7
