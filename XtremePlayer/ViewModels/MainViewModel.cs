@@ -32,6 +32,12 @@ namespace XtremePlayer.ViewModels
         private Action? _playNextAction;
 
         public PlayerViewModel? PlayerVM => _playerViewModel;
+        public PlayerViewModel? ActivePlayerVM => IsPlayerVisible ? _playerViewModel : null;
+
+        partial void OnIsPlayerVisibleChanged(bool value)
+        {
+            OnPropertyChanged(nameof(ActivePlayerVM));
+        }
 
         public event Action<bool>? FullScreenChanged;
         public event Action<UserAccount>? LoggedIn;
@@ -143,9 +149,22 @@ namespace XtremePlayer.ViewModels
                 OnPropertyChanged(nameof(PlayerVM));
             }
 
-            _playerViewModel.Play(url, title);
+            var vm = _playerViewModel;
+            vm.Title = title;
+            vm.StreamUrl = url;
+            vm.ErrorMessage = null;
+
             IsPlayerVisible = true;
             OnPropertyChanged(nameof(PlayerVM));
+            OnPropertyChanged(nameof(ActivePlayerVM));
+
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.Loaded,
+                () =>
+                {
+                    if (IsPlayerVisible && ReferenceEquals(_playerViewModel, vm))
+                        vm.Play(url, title);
+                });
         }
 
         public void ApplySettings()
@@ -165,8 +184,9 @@ namespace XtremePlayer.ViewModels
         {
             _playerViewModel?.Dispose();
             _playerViewModel = null;
-            OnPropertyChanged(nameof(PlayerVM));
             IsPlayerVisible = false;
+            OnPropertyChanged(nameof(PlayerVM));
+            OnPropertyChanged(nameof(ActivePlayerVM));
             _settingsService.Settings.SelectedAccountId = string.Empty;
             _settingsService.Save();
             CurrentAccount = null;
