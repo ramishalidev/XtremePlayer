@@ -96,3 +96,8 @@ credentials.xml
 
 # Output files
 *.log
+publish/
+dist/
+
+# Review / audit PDFs and local reports
+*.pdf
